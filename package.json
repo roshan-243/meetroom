@@ -1,0 +1,17 @@
+{
+  "name": "meetroom",
+  "version": "3.8.0",
+  "private": true,
+  "description": "Video meetings with chat, file sharing and live code editor. No accounts required.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'No build step required'",
+    "start": "echo 'Deploy to Vercel'"
+  },
+  "dependencies": {
+    "livekit-server-sdk": "^2.6.1"
+  }
+}
