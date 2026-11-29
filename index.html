@@ -2252,7 +2252,10 @@ function runCode() {
     status.textContent = 'Loading Python (first time may take a few seconds)…';
     getPyodide().then(async py => {
       try {
-        await py.runPythonAsync('import sys\\nfrom io import StringIO\\n_stdout = StringIO()\\nsys.stdout = _stdout');
+        await py.runPythonAsync(`import sys
+from io import StringIO
+_stdout = StringIO()
+sys.stdout = _stdout`);
         const result = await py.runPythonAsync(code);
         const stdout = py.runPython('_stdout.getvalue()');
         out.textContent = (stdout || '') + (result != null ? '\\n→ ' + result : '');
