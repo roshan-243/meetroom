@@ -346,24 +346,39 @@ input[type=range]{padding:0}
             <option value="json">JSON</option><option value="md">Markdown</option><option value="java">Java</option>
             <option value="cpp">C++</option><option value="go">Go</option><option value="rs">Rust</option><option value="sql">SQL</option>
           </select>
-          <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F or Ctrl+S)">Format</button><button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button><button id="cmdBtn" title="Command palette (F1)">Commands</button>
+          <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
+          <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
+          <button id="cmdBtn" title="Command palette (F1)">Commands</button>
           <button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
         </div>
+        <!-- Sub-tabs: Code / Preview / Console -->
+        <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
+          <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
+          <button class="subtab" data-sub="preview" id="previewTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut);display:none">Preview</button>
+          <button class="subtab" data-sub="console" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Console</button>
+        </div>
         <div id="etabs" class="hidden"></div>
-        <div id="codeBody">
-          <div id="explorer" class="hidden">
-            <div id="exHead"><span>Explorer</span><span class="sp"></span>
-              <button id="exOpen" title="Open a folder from this computer">📂</button>
-              <button id="exNewFile" title="New file">📄</button>
-              <button id="exNewDir" title="New folder">📁</button>
-              <button id="exRefresh" title="Refresh">⟳</button></div>
-            <div id="exNote">Files here stay on this computer. They are never shared with the room.</div>
-            <div id="exTree"></div>
-            <div id="exFoot"><button id="exSend" class="sm" title="Replace the shared document with the open file">Send file to live doc</button><button id="exSaveLive" class="sm" title="Save the shared document as a file in your folder">Save live doc to folder</button></div>
+        <div id="codeBody" style="flex:1;min-height:0;display:flex;flex-direction:column">
+          <div id="editorArea" style="flex:1;min-height:0;display:flex">
+            <div id="explorer" class="hidden">
+              <div id="exHead"><span>Explorer</span><span class="sp"></span>
+                <button id="exOpen" title="Open a folder from this computer">📂</button>
+                <button id="exNewFile" title="New file">📄</button>
+                <button id="exNewDir" title="New folder">📁</button>
+                <button id="exRefresh" title="Refresh">⟳</button></div>
+              <div id="exNote">Files here stay on this computer. They are never shared with the room.</div>
+              <div id="exTree"></div>
+              <div id="exFoot"><button id="exSend" class="sm" title="Replace the shared document with the open file">Send file to live doc</button><button id="exSaveLive" class="sm" title="Save the shared document as a file in your folder">Save live doc to folder</button></div>
+            </div>
+            <div id="monacoBox" style="flex:1;min-height:0">Open this tab to load the editor…</div>
+            <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
           </div>
-          <div id="monacoBox">Open this tab to load the editor…</div>
-        <div id="outputPanel" style="height:200px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;padding:8px;display:none;white-space:pre-wrap;flex:none"></div>
-          <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
+          <!-- Preview pane (HTML only) -->
+          <div id="previewPane" style="flex:1;min-height:0;display:none;background:#fff">
+            <iframe id="htmlPreview" style="width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin"></iframe>
+          </div>
+          <!-- Smaller console -->
+          <div id="outputPanel" style="height:120px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none"></div>
         </div>
         <div id="codeStatusBar"><span id="codeStatus">Shared code</span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Next problem</button></div>
       </div>
@@ -798,7 +813,7 @@ async function prettierFormat(text, lang) {
   await loadScript(PRETTIER_BASE + '/standalone.js');
   for (const p of PLUGIN_NEEDS[lang]) await loadScript(`${PRETTIER_BASE}/plugins/${p}.js`);
   const plugins = Object.values(window.prettierPlugins || {});
-  return window.prettier.format(text, {parser: PARSERS[lang], plugins, tabWidth: +S.tab, useTabs: false, printWidth: 80, endOfLine: 'auto'});
+  return window.prettier.format(text, {parser: PARSERS[lang], plugins, tabWidth: +S.tab, useTabs: false, printWidth: 100, semi: true, singleQuote: true, trailingComma: 'es5', endOfLine: 'lf', bracketSpacing: true});
 }
 function applyFormatted(src, out) {
   const model = curModel();
@@ -2182,6 +2197,45 @@ $('themeBtn').onclick = () => { const o = ['same', 'midnight', 'daylight', 'suns
 window.addEventListener('beforeunload', () => { try { peer && peer.disconnect(); } catch (e) {} });
 
 
+
+/* ---------- Code sub-tabs (Code / Preview / Console) ---------- */
+function showCodeSub(sub) {
+  document.querySelectorAll('#codeSubtabs .subtab').forEach(b => {
+    b.classList.toggle('on', b.dataset.sub === sub);
+    b.style.color = b.dataset.sub === sub ? 'var(--tx)' : 'var(--mut)';
+    b.style.borderBottom = b.dataset.sub === sub ? '2px solid var(--ac)' : 'none';
+  });
+  const editorArea = document.getElementById('editorArea');
+  const previewPane = document.getElementById('previewPane');
+  const outputPanel = document.getElementById('outputPanel');
+  if (editorArea) editorArea.style.display = sub === 'code' ? 'flex' : 'none';
+  if (previewPane) previewPane.style.display = sub === 'preview' ? 'block' : 'none';
+  if (outputPanel) outputPanel.style.display = sub === 'console' ? 'block' : 'none';
+  if (sub === 'preview') updateHtmlPreview();
+  if (sub === 'code' && mon) setTimeout(() => mon.layout(), 50);
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('#codeSubtabs .subtab');
+  if (btn) showCodeSub(btn.dataset.sub);
+});
+
+function updateHtmlPreview() {
+  const lang = ($('lang') && $('lang').value) || '';
+  const previewTab = document.getElementById('previewTab');
+  if (previewTab) previewTab.style.display = (lang === 'html') ? 'block' : 'none';
+  if (lang !== 'html') return;
+  const iframe = document.getElementById('htmlPreview');
+  if (!iframe) return;
+  const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
+  iframe.srcdoc = code;
+}
+
+// Show/hide Preview tab when language changes
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'lang') updateHtmlPreview();
+});
+
 /* ---------- Code Runner (JS / Python / HTML) ---------- */
 let pyodidePromise = null;
 function getPyodide() {
@@ -2195,6 +2249,7 @@ function getPyodide() {
 }
 
 function runCode() {
+  showCodeSub('console');
   const lang = ($('lang') && $('lang').value) || 'txt';
   const model = (typeof curModel === 'function') ? curModel() : null;
   const code = model ? model.getValue() : (ytext ? ytext.toString() : '');
