@@ -338,6 +338,8 @@ input[type=range]{padding:0}
       <div class="pane" id="codeP">
         <div id="codeTools">
           <button id="filesBtn" title="Browse files on this computer">📁 Files</button>
+          <button id="runBtn" class="sm pri" title="Run code (Ctrl+Enter)">▶ Run</button>
+          <span id="runStatus" style="font-size:.78rem;color:var(--mut);margin-left:4px"></span>
           <select id="lang">
             <option value="txt">Plain text</option><option value="js">JavaScript</option><option value="ts">TypeScript</option>
             <option value="py">Python</option><option value="html">HTML</option><option value="css">CSS</option>
@@ -360,6 +362,7 @@ input[type=range]{padding:0}
             <div id="exFoot"><button id="exSend" class="sm" title="Replace the shared document with the open file">Send file to live doc</button><button id="exSaveLive" class="sm" title="Save the shared document as a file in your folder">Save live doc to folder</button></div>
           </div>
           <div id="monacoBox">Open this tab to load the editor…</div>
+        <div id="outputPanel" style="height:200px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;padding:8px;display:none;white-space:pre-wrap;flex:none"></div>
           <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
         </div>
         <div id="codeStatusBar"><span id="codeStatus">Shared code</span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Next problem</button></div>
@@ -512,7 +515,7 @@ function applySettings() {
   document.querySelectorAll('video').forEach(v => { if (S.spkId && v.setSinkId) v.setSinkId(S.spkId).catch(() => {}); });
   if (mon) {
     mon.updateOptions({fontSize: S.edFont, tabSize: +S.tab, wordWrap: S.wrap ? 'on' : 'off', minimap: {enabled: !!S.minimap}, lineNumbers: S.lineNums ? 'on' : 'off', formatOnType: !!S.formatOnType});
-    monaco.editor.setTheme(theme === 'dark' ? 'vs-dark' : 'vs');
+    defineMeetroomThemes(); monaco.editor.setTheme(theme === 'dark' ? 'meetroom-dark' : 'meetroom-light');
     applyDiag(); runChecks();
   }
 }
@@ -609,23 +612,67 @@ function applyDiag() {
   monaco.languages.json.jsonDefaults.setDiagnosticsOptions({validate: !off, allowComments: false});
   monaco.languages.css.cssDefaults.setOptions({validate: !off});
 }
+
+// VS Code-like themes
+function defineMeetroomThemes() {
+  if (!monaco || monaco.editor._meetroomThemes) return;
+  monaco.editor.defineTheme('meetroom-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '6A9955', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '569CD6' },
+      { token: 'string', foreground: 'CE9178' },
+      { token: 'number', foreground: 'B5CEA8' },
+      { token: 'function', foreground: 'DCDCAA' },
+      { token: 'type', foreground: '4EC9B0' }
+    ],
+    colors: {
+      'editor.background': '#1E1E1E',
+      'editor.foreground': '#D4D4D4',
+      'editorLineNumber.foreground': '#858585',
+      'editorCursor.foreground': '#AEAFAD',
+      'editor.selectionBackground': '#264F78',
+      'editor.lineHighlightBackground': '#2A2D2E',
+      'editorWidget.background': '#252526',
+      'editorSuggestWidget.background': '#252526'
+    }
+  });
+  monaco.editor.defineTheme('meetroom-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [],
+    colors: {
+      'editor.background': '#FFFFFF',
+      'editor.lineHighlightBackground': '#F0F0F0',
+      'editor.selectionBackground': '#ADD6FF'
+    }
+  });
+  monaco.editor._meetroomThemes = true;
+}
 function initMonaco() {
   const box = $('monacoBox'); box.textContent = ''; box.style.display = 'block';
   const ts = monaco.languages.typescript;
   ts.javascriptDefaults.setCompilerOptions({target: ts.ScriptTarget.ES2020, allowNonTsExtensions: true});
   ts.typescriptDefaults.setCompilerOptions({target: ts.ScriptTarget.ES2020, allowNonTsExtensions: true});
   applyDiag();
+  defineMeetroomThemes();
   const dark = THEMES[curThemes().mt].dark;
   mon = monaco.editor.create(box, {
-    value: ytext.toString(), language: LANGMAP[sharedLang] || 'plaintext', theme: dark ? 'vs-dark' : 'vs',
+    value: ytext.toString(), language: LANGMAP[sharedLang] || 'plaintext', theme: dark ? 'meetroom-dark' : 'meetroom-light',
     automaticLayout: true, fontSize: S.edFont, tabSize: +S.tab, insertSpaces: true, wordWrap: S.wrap ? 'on' : 'off',
     minimap: {enabled: !!S.minimap}, lineNumbers: S.lineNums ? 'on' : 'off', bracketPairColorization: {enabled: true},
     guides: {indentation: true, bracketPairs: true}, scrollBeyondLastLine: false, renderWhitespace: 'selection',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', padding: {top: 8}, smoothScrolling: true, 'semanticHighlighting.enabled': false,
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', padding: {top: 8, bottom: 8}, smoothScrolling: true, 'semanticHighlighting.enabled': true,
     autoClosingBrackets: 'always', autoClosingQuotes: 'always', autoClosingOvertype: 'always', autoSurround: 'languageDefined', autoIndent: 'full',
     formatOnType: !!S.formatOnType, tabCompletion: 'on', snippetSuggestions: 'top', quickSuggestions: {other: true, comments: false, strings: true},
     wordBasedSuggestions: 'allDocuments', parameterHints: {enabled: true}, linkedEditing: true, acceptSuggestionOnEnter: 'on',
-    suggest: {showSnippets: true, showWords: true, preview: true}
+    suggest: {showSnippets: true, showWords: true, preview: true},
+    cursorBlinking: 'smooth', cursorSmoothCaretAnimation: 'on', mouseWheelZoom: true, contextmenu: true,
+    folding: true, foldingStrategy: 'indentation', showFoldingControls: 'always', matchBrackets: 'always',
+    renderLineHighlight: 'all', overviewRulerBorder: false, hideCursorInOverviewRuler: true,
+    scrollbar: {verticalScrollbarSize: 10, horizontalScrollbarSize: 10, alwaysConsumeMouseWheel: false},
+    fixedOverflowWidgets: true, find: {addExtraSpaceOnTop: false, seedSearchStringFromSelection: 'always'}
   });
   monModel = mon.getModel(); monModel.setEOL(monaco.editor.EndOfLineSequence.LF);
   monModel.onDidChangeContent(e => {
@@ -2133,6 +2180,117 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSetting
 $('themeBtn').onclick = () => { const o = ['same', 'midnight', 'daylight', 'sunset']; S.mtheme = o[(o.indexOf(S.mtheme) + 1) % o.length]; saveS(); applySettings(); renderThemePickers(); toast('Meeting theme: ' + (S.mtheme === 'same' ? 'same as interface' : THEMES[S.mtheme].name)); };
 
 window.addEventListener('beforeunload', () => { try { peer && peer.disconnect(); } catch (e) {} });
+
+
+/* ---------- Code Runner (JS / Python / HTML) ---------- */
+let pyodidePromise = null;
+function getPyodide() {
+  if (!pyodidePromise) {
+    pyodidePromise = (async () => {
+      await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
+      return await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
+    })();
+  }
+  return pyodidePromise;
+}
+
+function runCode() {
+  const lang = ($('lang') && $('lang').value) || 'txt';
+  const model = (typeof curModel === 'function') ? curModel() : null;
+  const code = model ? model.getValue() : (ytext ? ytext.toString() : '');
+  const out = $('outputPanel');
+  const status = $('runStatus');
+  if (!out || !status) return;
+  out.style.display = 'block';
+  out.textContent = '';
+  status.textContent = 'Running…';
+
+  if (lang === 'js' || lang === 'ts') {
+    const safe = code.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+    const workerSrc = [
+      'self.onmessage = async () => {',
+      '  const logs = [];',
+      '  console.log = (...a) => logs.push(a.map(String).join(" "));',
+      '  console.error = (...a) => logs.push("[error] " + a.map(String).join(" "));',
+      '  console.warn = (...a) => logs.push("[warn] " + a.map(String).join(" "));',
+      '  try {',
+      '    const result = await (async () => {',
+      safe,
+      '    })();',
+      '    if (result !== undefined) logs.push("→ " + String(result));',
+      '    self.postMessage({ok: true, logs});',
+      '  } catch (err) {',
+      '    self.postMessage({ok: false, logs, error: String(err)});',
+      '  }',
+      '};'
+    ].join('\\n');
+    try {
+      const blob = new Blob([workerSrc], {type: 'application/javascript'});
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      const timer = setTimeout(() => { w.terminate(); URL.revokeObjectURL(url); out.textContent += '\\n[timeout after 8s]'; status.textContent = 'Timeout'; }, 8000);
+      w.onmessage = (e) => {
+        clearTimeout(timer);
+        URL.revokeObjectURL(url);
+        const {ok, logs, error} = e.data || {};
+        out.textContent = (logs || []).join('\\n') + (error ? '\\n\\n' + error : '');
+        status.textContent = ok ? 'Done' : 'Error';
+        w.terminate();
+      };
+      w.onerror = (e) => {
+        clearTimeout(timer);
+        URL.revokeObjectURL(url);
+        out.textContent = 'Worker error: ' + (e.message || 'unknown');
+        status.textContent = 'Error';
+      };
+      w.postMessage(null);
+    } catch (e) {
+      out.textContent = 'Failed to start runner: ' + e.message;
+      status.textContent = 'Error';
+    }
+  } else if (lang === 'py') {
+    status.textContent = 'Loading Python (first time may take a few seconds)…';
+    getPyodide().then(async py => {
+      try {
+        await py.runPythonAsync('import sys\\nfrom io import StringIO\\n_stdout = StringIO()\\nsys.stdout = _stdout');
+        const result = await py.runPythonAsync(code);
+        const stdout = py.runPython('_stdout.getvalue()');
+        out.textContent = (stdout || '') + (result != null ? '\\n→ ' + result : '');
+        status.textContent = 'Done';
+      } catch (err) {
+        out.textContent = String(err);
+        status.textContent = 'Error';
+      }
+    }).catch(err => {
+      out.textContent = 'Failed to load Python: ' + err.message;
+      status.textContent = 'Error';
+    });
+  } else if (lang === 'html') {
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'width:100%;height:100%;border:0;background:#fff';
+    iframe.sandbox = 'allow-scripts allow-same-origin';
+    out.innerHTML = '';
+    out.appendChild(iframe);
+    iframe.srcdoc = code;
+    status.textContent = 'Preview';
+  } else {
+    out.textContent = 'Running "' + lang + '" is not supported yet.\\nSupported: JavaScript, TypeScript, Python, HTML.';
+    status.textContent = 'Not supported';
+  }
+}
+
+document.addEventListener('click', e => {
+  if (e.target && e.target.id === 'runBtn') runCode();
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    const codePane = document.getElementById('codeP');
+    if (codePane && codePane.classList.contains('on')) {
+      e.preventDefault();
+      runCode();
+    }
+  }
+});
 
 /* offline support: the service worker keeps the app and its libraries so the page opens without internet */
 document.title = 'MeetRoom';
