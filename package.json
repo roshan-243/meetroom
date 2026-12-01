@@ -1,8 +1,8 @@
 {
   "name": "meetroom",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "private": true,
-  "description": "Video meetings with chat, file sharing and live code editor. No accounts required.",
+  "description": "Video meetings with chat, file sharing, live code editor, terminal and Vercel Sandbox execution.",
   "engines": {
     "node": ">=18"
   },
@@ -11,6 +11,7 @@
     "start": "echo 'Deploy to Vercel'"
   },
   "dependencies": {
-    "livekit-server-sdk": "^2.6.1"
+    "livekit-server-sdk": "^2.6.1",
+    "@vercel/sandbox": "^1.0.0"
   }
 }
