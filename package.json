@@ -1,17 +1,22 @@
 {
   "name": "meetroom",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "private": true,
-  "description": "Video meetings with chat, file sharing, live code editor, terminal and Vercel Sandbox execution.",
+  "description": "Video meetings with chat, file sharing, live code editor, terminal and bounded Vercel Sandbox execution.",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "dev": "vercel dev",
-    "start": "echo 'Deploy to Vercel'"
+    "start": "echo 'Deploy to Vercel'",
+    "test": "node --test",
+    "check": "npm test && node --check api/token.js && node --check api/feedback.js && node --check api/sandbox-run.js && node --check lib/ratelimit.js"
   },
   "dependencies": {
-    "livekit-server-sdk": "^2.6.1",
-    "@vercel/sandbox": "^1.0.0"
+    "@vercel/sandbox": "^5.2.0",
+    "livekit-server-sdk": "^2.20.1"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
   }
 }

@@ -1,50 +1,69 @@
 /**
- * MeetRoom - Vercel Sandbox runner (all languages)
- * POST /api/sandbox-run  { language, code, stdin }
+ * MeetRoom - bounded Vercel Sandbox runner.
+ * POST /api/sandbox-run { language, code, stdin }
  */
 import { Sandbox } from '@vercel/sandbox';
+import { hit, ipOf } from '../lib/ratelimit.js';
+import sandboxConfig from '../lib/sandbox.js';
 
-const MAP = {
-  python: { image: 'vercel/sandbox/python:3.14', cmd: 'python3', ext: 'py' },
-  py: { image: 'vercel/sandbox/python:3.14', cmd: 'python3', ext: 'py' },
-  javascript: { image: 'vercel/sandbox/node:24', cmd: 'node', ext: 'js' },
-  js: { image: 'vercel/sandbox/node:24', cmd: 'node', ext: 'js' },
-  typescript: { image: 'vercel/sandbox/node:24', cmd: 'npx', args: ['ts-node'], ext: 'ts' },
-  ts: { image: 'vercel/sandbox/node:24', cmd: 'npx', args: ['ts-node'], ext: 'ts' },
-  go: { image: 'vercel/sandbox/node:24', cmd: 'go', args: ['run'], ext: 'go' },
-  rust: { image: 'vercel/sandbox/node:24', cmd: 'rustc', ext: 'rs' },
-  rs: { image: 'vercel/sandbox/node:24', cmd: 'rustc', ext: 'rs' },
-  java: { image: 'vercel/sandbox/node:24', cmd: 'java', ext: 'java' },
-  cpp: { image: 'vercel/sandbox/node:24', cmd: 'g++', ext: 'cpp' },
-  c: { image: 'vercel/sandbox/node:24', cmd: 'gcc', ext: 'c' }
-};
+const PER_IP_PER_HOUR = Number(process.env.SANDBOX_PER_IP_PER_HOUR) || 10;
+const GLOBAL_PER_HOUR = Number(process.env.SANDBOX_GLOBAL_PER_HOUR) || 500;
+const MAX_BODY_BYTES = 96 * 1024;
+
+const json = (res, status, body) => res.status(status).json(body);
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const { language = 'python', code } = req.body || {};
-  if (!code) return res.status(400).json({ error: 'code required' });
+  if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' });
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > MAX_BODY_BYTES) return json(res, 413, { error: 'Request is too large.' });
 
-  const cfg = MAP[language] || MAP.python;
-  let sandbox;
+  const body = req.body || {};
+  const checked = sandboxConfig.validateRequest(body);
+  if (checked.error) return json(res, 400, { error: checked.error });
+
   try {
-    sandbox = await Sandbox.create({
-      timeout: 90_000,
-      image: cfg.image,
-      persistent: false
-    });
+    const ipHits = await hit('rl:sandbox:ip:' + ipOf(req), PER_IP_PER_HOUR, 3600);
+    if (ipHits > PER_IP_PER_HOUR) return json(res, 429, { error: 'Too many code runs. Please try again later.' });
+    const globalHits = await hit('rl:sandbox:global', GLOBAL_PER_HOUR, 3600);
+    if (globalHits > GLOBAL_PER_HOUR) return json(res, 503, { error: 'The code runner is busy right now. Please try again later.' });
 
-    const filename = `main.${cfg.ext}`;
-    await sandbox.writeFiles([{ path: filename, content: Buffer.from(code) }]);
+    let sandbox;
+    try {
+      sandbox = await Sandbox.create({
+        timeout: 30_000,
+        image: checked.plan.image,
+        persistent: false,
+        networkPolicy: 'deny-all',
+        resources: { vcpus: 1 },
+      });
 
-    const args = cfg.args ? [...cfg.args, filename] : [filename];
-    const result = await sandbox.runCommand(cfg.cmd, args);
+      await sandbox.writeFiles([
+        { path: checked.plan.source, content: Buffer.from(checked.code) },
+        { path: 'stdin.txt', content: Buffer.from(checked.stdin) },
+        { path: 'run.sh', content: Buffer.from(sandboxConfig.buildScript(checked.plan)), mode: 0o700 },
+      ]);
 
-    const stdout = await result.stdout();
-    const stderr = await result.stderr();
-    return res.status(200).json({ stdout, stderr, exitCode: result.exitCode, language });
+      await sandbox.runCommand('sh', ['run.sh']);
+      const [stdoutFile, stderrFile, exitFile] = await Promise.all([
+        sandbox.readFileToBuffer({ path: 'stdout.txt' }),
+        sandbox.readFileToBuffer({ path: 'stderr.txt' }),
+        sandbox.readFileToBuffer({ path: 'exitcode.txt' }),
+      ]);
+      const stdout = sandboxConfig.clipOutput(stdoutFile || Buffer.alloc(0));
+      const stderr = sandboxConfig.clipOutput(stderrFile || Buffer.alloc(0));
+      const exitCode = Number.parseInt((exitFile || Buffer.from('1')).toString('utf8'), 10);
+      return json(res, 200, {
+        stdout: stdout.value,
+        stderr: stderr.value,
+        exitCode: Number.isInteger(exitCode) ? exitCode : 1,
+        outputTruncated: stdout.truncated || stderr.truncated,
+        language: checked.language,
+      });
+    } finally {
+      if (sandbox) await sandbox.stop().catch(() => {});
+    }
   } catch (err) {
-    return res.status(500).json({ error: String(err), language });
-  } finally {
-    if (sandbox) await sandbox.stop().catch(() => {});
+    console.error('sandbox-run failed', err);
+    return json(res, 500, { error: 'Code execution failed. Please try again.' });
   }
 }

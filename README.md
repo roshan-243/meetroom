@@ -15,48 +15,61 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - Host controls and room codes
 - Themes (midnight, daylight, sunset)
 - Feedback form
+- Bounded remote code runner with stdin support
 
 ## Tech Stack
 - Frontend: Single-file HTML/CSS/JS (`index.html`) with LiveKit Client, Yjs, Monaco Editor (via CDN)
-- Backend: Vercel serverless functions (`api/token.js` for LiveKit tokens, `api/feedback.js` for feedback)
+- Backend: Vercel serverless functions (`api/token.js`, `api/feedback.js`, and `api/sandbox-run.js`)
 - Video: LiveKit Cloud
-- Dependencies: `livekit-server-sdk`
+- Dependencies: `livekit-server-sdk`, `@vercel/sandbox`
 
 ## Environment Variables (set in Vercel)
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
-- `FEEDBACK_TO` (email address)
+- `FEEDBACK_TO`
 - `RESEND_API_KEY` (optional, for feedback emails)
 - `FEEDBACK_FROM` (optional)
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (strongly recommended for distributed rate limits)
+- `SANDBOX_PER_IP_PER_HOUR` (optional, default `10`)
+- `SANDBOX_GLOBAL_PER_HOUR` (optional, default `500`)
+
+## Code runner safety
+
+The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. It is still an anonymous public execution service: configure the distributed Upstash limiter in production and monitor usage before enabling it for large audiences.
+
+The runner currently advertises Python, JavaScript, TypeScript, Go, Rust, Java, C++, and C. Compiled-language support depends on the installed tools in the selected Vercel Sandbox image; deployment smoke tests should verify each language before advertising it publicly.
 
 ## How to Run / Deploy
 This project is optimized for Vercel.
 
 1. Clone the repository.
-2. Connect the GitHub repo to a Vercel project.
-3. Set the environment variables listed above.
-4. Deploy.
+2. Run `npm ci`.
+3. Connect the GitHub repo to a Vercel project.
+4. Set the environment variables listed above.
+5. Deploy.
 
 For local development:
 ```bash
-npm install
-npx vercel dev
+npm run dev
+```
+
+For checks:
+```bash
+npm test
+npm run check
 ```
 
 ## Project Structure
-- `index.html` — Main application (UI + all client logic)
+- `index.html` — Main application (UI + client logic)
 - `tutorial.html` — Tutorial / help page
-- `api/` — Serverless functions (token + feedback)
+- `api/` — Serverless functions
+- `lib/` — Shared validation and rate-limiting helpers
+- `test/` — Node unit tests
+- `.github/workflows/ci.yml` — Automated checks
 - `sw.js` — Service worker for PWA
 - `manifest.webmanifest` — PWA manifest
 - `vercel.json` — Routing and security headers
-- `.gitignore`
-- `assets/` — Logo and app icons (PNG)
-
-## Recent Improvements
-- Added `.gitignore` and improved `package.json` (version, engines, scripts)
-- Added `vercel.json` with SPA routing and security headers
-- Expanded documentation
+- `assets/` — Logo and app icons
 
 ## License & Copyright
 **Copyright © 2026 Roshan.s (laue-243). All Rights Reserved.**
