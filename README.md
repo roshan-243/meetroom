@@ -41,7 +41,13 @@ The code runner rejects unsupported languages, limits source code to 64 KiB and 
 
 The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses Pyodide, HTML uses the preview pane, and CSS/JSON/Markdown/plain text are editor-only formats. SQL, TypeScript, Go, Rust, Java, C++, and C use the Sandbox toolchain. Build and publish the included compiler image, then set `SANDBOX_COMPILER_IMAGE`; without that variable the editor deliberately marks compiler languages as unavailable instead of pretending the default Node image contains every compiler.
 
-To build the compiler image, publish `sandbox/Dockerfile` to your container registry and set the resulting image reference in Vercel:
+The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR after changes to `sandbox/Dockerfile` land on `main`. After the first successful workflow run, make the GHCR package public so Vercel Sandbox can pull it, then set this Vercel production variable:
+
+```bash
+SANDBOX_COMPILER_IMAGE=ghcr.io/roshan-243/meetroom-compiler:latest
+```
+
+For a manual build or a different registry, use the equivalent commands:
 
 ```bash
 docker build -f sandbox/Dockerfile -t your-registry/meetroom-compiler:latest .
