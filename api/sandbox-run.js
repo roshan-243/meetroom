@@ -41,6 +41,7 @@ export default async function handler(req, res) {
         { path: checked.plan.source, content: Buffer.from(checked.code) },
         { path: 'stdin.txt', content: Buffer.from(checked.stdin) },
         { path: 'run.sh', content: Buffer.from(sandboxConfig.buildScript(checked.plan)), mode: 0o700 },
+        ...(checked.plan.bootstrap ? [{ path: 'sql_runner.py', content: Buffer.from(checked.plan.bootstrap) }] : []),
       ]);
 
       await sandbox.runCommand('sh', ['run.sh']);

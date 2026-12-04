@@ -16,6 +16,7 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - Themes (midnight, daylight, sunset)
 - Feedback form
 - Bounded remote code runner with stdin support
+- Editor run panel with cancellation, elapsed time, compiler status, diagnostics, and mobile-friendly input/output
 
 ## Tech Stack
 - Frontend: Single-file HTML/CSS/JS (`index.html`) with LiveKit Client, Yjs, Monaco Editor (via CDN)
@@ -32,12 +33,22 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (strongly recommended for distributed rate limits)
 - `SANDBOX_PER_IP_PER_HOUR` (optional, default `10`)
 - `SANDBOX_GLOBAL_PER_HOUR` (optional, default `500`)
+- `SANDBOX_COMPILER_IMAGE` (recommended for Go, Rust, Java, C, C++, and TypeScript; point this at an image built from `sandbox/Dockerfile`)
 
 ## Code runner safety
 
 The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. It is still an anonymous public execution service: configure the distributed Upstash limiter in production and monitor usage before enabling it for large audiences.
 
-The runner currently advertises Python, JavaScript, TypeScript, Go, Rust, Java, C++, and C. Compiled-language support depends on the installed tools in the selected Vercel Sandbox image; deployment smoke tests should verify each language before advertising it publicly.
+The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses Pyodide, HTML uses the preview pane, and CSS/JSON/Markdown/plain text are editor-only formats. SQL, TypeScript, Go, Rust, Java, C++, and C use the Sandbox toolchain. Build and publish the included compiler image, then set `SANDBOX_COMPILER_IMAGE`; without that variable the editor deliberately marks compiler languages as unavailable instead of pretending the default Node image contains every compiler.
+
+To build the compiler image, publish `sandbox/Dockerfile` to your container registry and set the resulting image reference in Vercel:
+
+```bash
+docker build -f sandbox/Dockerfile -t your-registry/meetroom-compiler:latest .
+docker push your-registry/meetroom-compiler:latest
+```
+
+The `/api/sandbox-capabilities` endpoint drives the editor's compiler status chip and makes the deployment configuration visible without exposing secrets.
 
 ## How to Run / Deploy
 This project is optimized for Vercel.

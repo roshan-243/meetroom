@@ -6,6 +6,7 @@ const {
   PLANS,
   buildScript,
   clipOutput,
+  getCapabilities,
   validateRequest,
 } = require('../lib/sandbox');
 
@@ -29,6 +30,14 @@ test('builds compile and run scripts for compiled languages', () => {
   assert.match(script, /rustc/);
   assert.match(script, /\/tmp\/meetroom-main/);
   assert.match(script, /stdin\.txt/);
+});
+
+test('exposes SQL as a sandbox interpreter and compiler metadata', () => {
+  const sql = validateRequest({ language: 'sql', code: 'select 1;' });
+  assert.equal(sql.error, undefined);
+  assert.equal(sql.plan.bootstrap.includes('sqlite3'), true);
+  assert.equal(getCapabilities().rust.compiler, 'rustc');
+  assert.equal(getCapabilities().sql.mode, 'sandbox');
 });
 
 test('clips oversized output and reports truncation', () => {

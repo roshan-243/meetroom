@@ -123,6 +123,18 @@ input[type=range]{padding:0}
 #codeTools select{width:auto;flex:1}
 #codeTools{flex-wrap:wrap}
 #codeTools button{padding:5px 9px;font-size:.85rem}
+#runGroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#runStatus{min-width:120px;color:var(--mut);font-size:.78rem}
+#runStatus.running{color:#f5b301}#runStatus.ok{color:var(--ok)}#runStatus.err{color:#ff8a8d}
+#runCapability{font-size:.72rem;color:var(--mut);padding:3px 7px;border:1px solid var(--bd);border-radius:999px;white-space:nowrap}
+#runCapability.ready{color:var(--ok);border-color:var(--ok)}#runCapability.warn{color:#f5b301;border-color:#f5b301}
+#stdinPanel{display:none;border-bottom:1px solid var(--bd);background:var(--panel2);padding:8px}
+#stdinPanel.on{display:block}
+#stdinPanel label{display:flex;justify-content:space-between;color:var(--mut);font-size:.78rem;margin-bottom:5px}
+#stdin{display:block;width:100%;min-height:54px;max-height:150px;resize:vertical;background:var(--ed);color:var(--edtx);border:1px solid var(--bd);border-radius:8px;padding:7px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#runSummary{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:.76rem;padding:5px 8px;border-bottom:1px solid var(--bd);background:var(--panel2)}
+#runSummary b{color:var(--tx)}
+#outputPanel{scrollbar-width:thin}
 #monacoBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.9rem}
 #codeStatusBar{display:flex;align-items:center;gap:8px;padding:4px 10px;border-top:1px solid var(--bd);font-size:.78rem;color:var(--mut);background:var(--panel2)}
 #codeStatus{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -185,7 +197,7 @@ input[type=range]{padding:0}
 .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .sw.on{border-color:var(--tx)}
 .note{color:var(--mut);font-size:.82rem;padding:10px 0}
-@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}}
+@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}}
 .solo #stage,.solo #tabs,.solo #copyBtn,.solo #count,.solo #hostBadge,.solo #wideBtn,.solo #bar button:not(.leave){display:none!important}
 .solo #side{width:100%!important;max-width:none!important;height:100%!important;border:0!important}
 .solo #bar{padding:8px}
@@ -336,10 +348,9 @@ input[type=range]{padding:0}
         <div id="people"></div>
       </div>
       <div class="pane" id="codeP">
-        <div id="codeTools">
+        <div id="codeTools" role="toolbar" aria-label="Code editor tools">
           <button id="filesBtn" title="Browse files on this computer">📁 Files</button>
-          <button id="runBtn" class="sm pri" title="Run code (Ctrl+Enter)">▶ Run</button>
-          <span id="runStatus" style="font-size:.78rem;color:var(--mut);margin-left:4px"></span>
+          <div id="runGroup"><button id="runBtn" class="sm pri" title="Run code (Ctrl+Enter)">▶ Run</button><button id="stopBtn" class="sm" title="Stop the current run" disabled>■ Stop</button><span id="runStatus" role="status">Ready</span><span id="runCapability">Checking compiler…</span></div>
           <select id="lang">
             <option value="txt">Plain text</option><option value="js">JavaScript</option><option value="ts">TypeScript</option>
             <option value="py">Python</option><option value="html">HTML</option><option value="css">CSS</option>
@@ -349,7 +360,7 @@ input[type=range]{padding:0}
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
           <button id="cmdBtn" title="Command palette (F1)">Commands</button>
-          <button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
+          <button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
         </div>
         <!-- Sub-tabs: Code / Preview / Console -->
         <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
@@ -359,6 +370,7 @@ input[type=range]{padding:0}
           <button class="subtab" data-sub="terminal" id="terminalTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Terminal</button>
         </div>
         <div id="etabs" class="hidden"></div>
+        <div id="stdinPanel"><label for="stdin"><span>Standard input</span><span>Up to 16 KiB · sent only when you run</span></label><textarea id="stdin" spellcheck="false" placeholder="Optional input for your program…"></textarea></div>
         <div id="codeBody" style="flex:1;min-height:0;display:flex;flex-direction:column">
           <div id="editorArea" style="flex:1;min-height:0;display:flex">
             <div id="explorer" class="hidden">
@@ -379,7 +391,7 @@ input[type=range]{padding:0}
             <iframe id="htmlPreview" style="width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin"></iframe>
           </div>
           <!-- Smaller console -->
-          <div id="outputPanel" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
+          <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span></div><div id="outputPanel" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
           <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#012456;flex-direction:column"><div id="terminalContainer" style="flex:1;min-height:260px"></div></div>
         </div>
         <div id="codeStatusBar"><span id="codeStatus">Shared code</span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Next problem</button></div>
@@ -562,7 +574,22 @@ let bannedSet = new Set();     // everyone: cids the host has banned
 const doc = new Y.Doc();
 const ytext = doc.getText('code');
 const ymeta = doc.getMap('meta');
-doc.on('update', (u, origin) => { if (origin !== 'remote') broadcast({t:'y', u: toAB(u)}); });
+let backupTimer = null;
+function backupEditorDraft() {
+  clearTimeout(backupTimer); backupTimer = setTimeout(() => {
+    try { lsSet('mr_editor_backup', JSON.stringify({code: ytext.toString(), lang: sharedLang || 'txt', savedAt: Date.now()})); } catch (e) {}
+  }, 700);
+}
+function restoreEditorDraft() {
+  try {
+    const d = JSON.parse(lsGet('mr_editor_backup') || 'null');
+    if (d && typeof d.code === 'string' && d.code && !ytext.toString()) {
+      doc.transact(() => { ytext.insert(0, d.code); if (d.lang) ymeta.set('lang', d.lang); }, 'recovery');
+      toast('Recovered your latest local editor draft.');
+    }
+  } catch (e) {}
+}
+doc.on('update', (u, origin) => { backupEditorDraft(); if (origin !== 'remote') broadcast({t:'y', u: toAB(u)}); });
 
 const ta = $('editor');
 ta.addEventListener('input', () => {
@@ -1086,69 +1113,7 @@ const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input'
 const KNOWN = new Set(('a abbr address article aside audio b blockquote body br button canvas caption code col colgroup dd details div dl dt em fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hr html i iframe img input label legend li link main mark meta nav ol optgroup option p pre section select small span strong style sub summary sup table tbody td template textarea tfoot th thead title tr ul video script').split(' '));
 const IMPLICIT = {ul: 'li', ol: 'li', table: 'tr', tbody: 'tr', thead: 'tr', tfoot: 'tr', tr: 'td', select: 'option', dl: 'dt'};
 const DEFAULT_ATTRS = {a: [['href', null]], img: [['src', null], ['alt', null]], input: [['type', 'text']], link: [['rel', 'stylesheet'], ['href', null]], form: [['action', null]]};
-const BOILERPLATE = '<!DOCTYPE html>\n<html lang="${1:en}">\n<head>\n\t<meta charset="UTF-8">\n\t<meta name="viewport" content="width=device-width, initial-scale=1.0">\n\t<title>${2:Document}</title>\n</head>\n<body>\n\t$0\n
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
-<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sql.js@1.11.0/dist/sql-wasm.js"></script>
-<script type="module">
-import { initNativeTerminal } from './upgrades/modules/terminal.js';
-import { initRuntimes, runCode } from './upgrades/modules/code-runner.js';
-document.addEventListener('DOMContentLoaded', async () => {
-  await initRuntimes().catch(()=>{});
-  const runBtn = document.getElementById('runBtn');
-  const langSel = document.getElementById('lang');
-  const output = document.getElementById('outputPanel');
-  const terminalPane = document.getElementById('terminalPane');
-  const terminalContainer = document.getElementById('terminalContainer');
-  document.querySelectorAll('#codeSubtabs .subtab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#codeSubtabs .subtab').forEach(b => { b.classList.remove('on'); b.style.color='var(--mut)'; });
-      btn.classList.add('on'); btn.style.color='var(--tx)';
-      const sub = btn.dataset.sub;
-      const editorArea = document.getElementById('editorArea');
-      const preview = document.getElementById('previewPane');
-      if (editorArea) editorArea.style.display = sub === 'code' ? 'flex' : 'none';
-      if (preview) preview.style.display = sub === 'preview' ? 'flex' : 'none';
-      if (output) output.style.display = sub === 'console' ? 'block' : 'none';
-      if (terminalPane) terminalPane.style.display = sub === 'terminal' ? 'flex' : 'none';
-      if (sub === 'terminal' && terminalContainer && window.Terminal && !terminalContainer._term) {
-        terminalContainer._term = initNativeTerminal(terminalContainer, {
-          height: '360px',
-          onCommand: async (cmd) => {
-            try {
-              const res = await fetch('/api/sandbox-run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ language:'python', code: cmd }) });
-              const data = await res.json();
-              return (data.stdout || '') + (data.stderr || '');
-            } catch (e) { return String(e); }
-          }
-        });
-      }
-    });
-  });
-  if (runBtn) {
-    const orig = runBtn.onclick;
-    runBtn.onclick = async (e) => {
-      const lang = langSel ? langSel.value : 'py';
-      const code = (window.mon && window.mon.getValue) ? window.mon.getValue() : (document.getElementById('editor')?.value || '');
-      if (output) { output.style.display = 'block'; output.textContent = 'Running...\n'; }
-      const client = ['js','ts','html','css','py','sql'];
-      if (client.includes(lang)) {
-        await runCode({ language: lang==='py'?'python':lang==='js'?'javascript':lang, code, previewIframe: document.getElementById('htmlPreview'), onOutput: (t) => { if (output) output.textContent += t + '\n'; } });
-      } else {
-        try {
-          const res = await fetch('/api/sandbox-run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ language: lang, code }) });
-          const data = await res.json();
-          if (output) output.textContent += (data.stdout||'') + (data.stderr||'') + '\n';
-        } catch (err) { if (output) output.textContent += String(err) + '\n'; }
-      }
-    };
-  }
-});
-</script>
-
-</body>\n</html>';
+const BOILERPLATE = '<!DOCTYPE html>\n<html lang="${1:en}">\n<head>\n\t<meta charset="UTF-8">\n\t<meta name="viewport" content="width=device-width, initial-scale=1.0">\n\t<title>${2:Document}</title>\n</head>\n<body>\n\t$0\n</body>\n</html>';
 function emmetParse(src) {
   let i = 0;
   const root = {name: '', children: []};
@@ -1678,7 +1643,7 @@ $('soloBtn').onclick = () => {                                  // the code edit
   $('roomCode').textContent = 'CODE EDITOR'; $('leaveBtn').textContent = 'Close editor';
   document.title = 'MeetRoom';
   document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.id === 'codeP'));
-  applySettings(); loadMonaco();
+  restoreEditorDraft(); applySettings(); loadMonaco();
 };
 
 async function start(c, create) {
@@ -2300,106 +2265,82 @@ document.addEventListener('change', e => {
   if (e.target && e.target.id === 'lang') updateHtmlPreview();
 });
 
-/* ---------- Code Runner (JS / Python / HTML) ---------- */
-let pyodidePromise = null;
+/* ---------- Code Runner: local previews plus bounded remote compilers ---------- */
+let pyodidePromise = null, activeRun = null, runStartedAt = 0, runTimer = null, compilerCapabilities = {};
 function getPyodide() {
-  if (!pyodidePromise) {
-    pyodidePromise = (async () => {
-      await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
-      return await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
-    })();
-  }
+  if (!pyodidePromise) pyodidePromise = (async () => { await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'); return loadPyodide({indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}); })();
   return pyodidePromise;
 }
-
-function runCode() {
-  showCodeSub('console');
-  const lang = ($('lang') && $('lang').value) || 'txt';
-  const model = (typeof curModel === 'function') ? curModel() : null;
-  const code = model ? model.getValue() : (ytext ? ytext.toString() : '');
-  const out = $('outputPanel');
-  const status = $('runStatus');
-  if (!out || !status) return;
-  out.style.display = 'block';
-  out.textContent = '';
-  status.textContent = 'Running…';
-
-  if (lang === 'js' || lang === 'ts') {
-    const safe = code.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-    const workerSrc = [
-      'self.onmessage = async () => {',
-      '  const logs = [];',
-      '  console.log = (...a) => logs.push(a.map(String).join(" "));',
-      '  console.error = (...a) => logs.push("[error] " + a.map(String).join(" "));',
-      '  console.warn = (...a) => logs.push("[warn] " + a.map(String).join(" "));',
-      '  try {',
-      '    const result = await (async () => {',
-      safe,
-      '    })();',
-      '    if (result !== undefined) logs.push("→ " + String(result));',
-      '    self.postMessage({ok: true, logs});',
-      '  } catch (err) {',
-      '    self.postMessage({ok: false, logs, error: String(err)});',
-      '  }',
-      '};'
-    ].join('\\n');
-    try {
-      const blob = new Blob([workerSrc], {type: 'application/javascript'});
-      const url = URL.createObjectURL(blob);
-      const w = new Worker(url);
-      const timer = setTimeout(() => { w.terminate(); URL.revokeObjectURL(url); out.textContent += '\\n[timeout after 8s]'; status.textContent = 'Timeout'; }, 8000);
-      w.onmessage = (e) => {
-        clearTimeout(timer);
-        URL.revokeObjectURL(url);
-        const {ok, logs, error} = e.data || {};
-        out.textContent = (logs || []).join('\\n') + (error ? '\\n\\n' + error : '');
-        status.textContent = ok ? 'Done' : 'Error';
-        w.terminate();
-      };
-      w.onerror = (e) => {
-        clearTimeout(timer);
-        URL.revokeObjectURL(url);
-        out.textContent = 'Worker error: ' + (e.message || 'unknown');
-        status.textContent = 'Error';
-      };
-      w.postMessage(null);
-    } catch (e) {
-      out.textContent = 'Failed to start runner: ' + e.message;
-      status.textContent = 'Error';
-    }
-  } else if (lang === 'py') {
-    status.textContent = 'Loading Python (first time may take a few seconds)…';
-    getPyodide().then(async py => {
-      try {
-        await py.runPythonAsync(`import sys
-from io import StringIO
-_stdout = StringIO()
-sys.stdout = _stdout`);
-        const result = await py.runPythonAsync(code);
-        const stdout = py.runPython('_stdout.getvalue()');
-        out.textContent = (stdout || '') + (result != null ? '\\n→ ' + result : '');
-        status.textContent = 'Done';
-      } catch (err) {
-        out.textContent = String(err);
-        status.textContent = 'Error';
-      }
-    }).catch(err => {
-      out.textContent = 'Failed to load Python: ' + err.message;
-      status.textContent = 'Error';
-    });
-  } else if (lang === 'html') {
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'width:100%;height:100%;border:0;background:#fff';
-    iframe.sandbox = 'allow-scripts allow-same-origin';
-    out.innerHTML = '';
-    out.appendChild(iframe);
-    iframe.srcdoc = code;
-    status.textContent = 'Preview';
-  } else {
-    out.textContent = 'Running "' + lang + '" is not supported yet.\\nSupported: JavaScript, TypeScript, Python, HTML.';
-    status.textContent = 'Not supported';
-  }
+function setRunStatus(text, kind) {
+  const el = $('runStatus'); if (!el) return;
+  el.textContent = text; el.className = kind || '';
 }
+function finishRun(text, kind, exitCode) {
+  clearInterval(runTimer); runTimer = null; activeRun = null;
+  $('runBtn').disabled = false; $('stopBtn').disabled = true;
+  setRunStatus(text, kind);
+  $('runExit').textContent = exitCode === undefined ? '—' : `Exit ${exitCode}`;
+  $('runTime').textContent = runStartedAt ? `${((performance.now() - runStartedAt) / 1000).toFixed(2)}s` : '—';
+}
+function showRunOutput(text, truncated) {
+  const out = $('outputPanel'); if (!out) return;
+  out.textContent = text || '(no output)';
+  $('runLimit').textContent = truncated ? 'Output truncated at 64 KiB' : '';
+}
+function parseCompilerDiagnostic(text) {
+  if (!mon || !curModel() || !text) return;
+  const ms = []; const re = /(?:main\.[\w]+:|:)(\d+)(?::(\d+))?:?\s*(?:error|fatal error)[: ]\s*(.+)/gi; let m;
+  while ((m = re.exec(text))) ms.push({startLineNumber: +m[1], startColumn: +(m[2] || 1), endLineNumber: +m[1], endColumn: +(m[2] || 1) + 1, message: m[3].trim(), severity: monaco.MarkerSeverity.Error});
+  if (ms.length) monaco.editor.setModelMarkers(curModel(), 'runner', ms);
+}
+async function runRemote(lang, code, signal) {
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: lang, code, stdin: $('stdin') ? $('stdin').value : ''}), signal});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Runner returned ${res.status}`);
+  return data;
+}
+function runCode() {
+  if (activeRun) return toast('A run is already in progress. Stop it first.');
+  showCodeSub('console');
+  const lang = ($('lang') && $('lang').value) || 'txt', model = typeof curModel === 'function' ? curModel() : null, code = model ? model.getValue() : (ytext ? ytext.toString() : '');
+  const out = $('outputPanel'); if (!out) return;
+  out.style.display = 'block'; out.textContent = ''; $('runExit').textContent = '—'; $('runLimit').textContent = ''; runStartedAt = performance.now();
+  $('runBtn').disabled = true; $('stopBtn').disabled = false; setRunStatus('Running · 0.0s', 'running'); runTimer = setInterval(() => setRunStatus(`Running · ${((performance.now() - runStartedAt) / 1000).toFixed(1)}s`, 'running'), 100);
+  const controller = new AbortController(); activeRun = {controller};
+  const done = (text, kind, exit) => finishRun(text, kind, exit);
+  (async () => {
+    try {
+      if (lang === 'html') { updateHtmlPreview(); showRunOutput('HTML preview updated. Use the Preview tab to view it.', false); return done('Preview', 'ok', 0); }
+      if (lang === 'js' || lang === 'ts') {
+        const safe = code.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+        const w = new Worker(URL.createObjectURL(new Blob([`self.onmessage=async()=>{const logs=[];console.log=(...a)=>logs.push(a.map(String).join(' '));console.error=(...a)=>logs.push('[error] '+a.map(String).join(' '));try{const r=await (async()=>{${safe}})();if(r!==undefined)logs.push('→ '+String(r));self.postMessage({ok:true,logs})}catch(e){self.postMessage({ok:false,logs,error:String(e)})}}`], {type: 'application/javascript'})));
+        const timer = setTimeout(() => { w.terminate(); showRunOutput('[timeout after 8s]', false); done('Timeout', 'err'); }, 8000); activeRun.worker = w;
+        await new Promise(resolve => { w.onmessage = e => { clearTimeout(timer); const d = e.data || {}; showRunOutput((d.logs || []).join('\n') + (d.error ? `\n\n${d.error}` : ''), false); done(d.ok ? 'Done' : 'Error', d.ok ? 'ok' : 'err', d.ok ? 0 : 1); w.terminate(); resolve(); }; w.onerror = e => { clearTimeout(timer); showRunOutput('Worker error: ' + (e.message || 'unknown'), false); done('Error', 'err', 1); w.terminate(); resolve(); }; w.postMessage(null); });
+        return;
+      }
+      const browserOnly = {css: 'CSS has no executable runtime; use Format.', json: 'JSON is data, not an executable program.', md: 'Markdown is previewable but not executable.', txt: 'Plain text is not executable.'};
+      if (browserOnly[lang]) { showRunOutput(browserOnly[lang], false); return done('Not executable', 'warn'); }
+      if (compilerCapabilities[lang] && compilerCapabilities[lang].mode === 'compiler' && !compilerCapabilities[lang].configuredImage)
+        throw new Error('The all-language compiler image is not configured on this deployment. Set SANDBOX_COMPILER_IMAGE first.');
+      const data = await runRemote(lang === 'py' ? 'python' : lang, code, controller.signal);
+      showRunOutput((data.stdout || '') + (data.stderr ? `\n${data.stderr}` : ''), !!data.outputTruncated); parseCompilerDiagnostic(data.stderr || '');
+      done(data.exitCode === 0 ? 'Done' : 'Error', data.exitCode === 0 ? 'ok' : 'err', data.exitCode);
+    } catch (e) { if (e.name === 'AbortError') { showRunOutput('Run cancelled.', false); done('Cancelled', 'warn'); } else { showRunOutput(String(e.message || e), false); done('Error', 'err', 1); } }
+  })();
+}
+function stopRun() { if (!activeRun) return; activeRun.controller.abort(); if (activeRun.worker) activeRun.worker.terminate(); showRunOutput('Run cancelled.', false); finishRun('Cancelled', 'warn'); }
+async function loadCompilerCapabilities() {
+  try { const r = await fetch('/api/sandbox-capabilities'); const j = await r.json(); compilerCapabilities = j.capabilities || {}; } catch (e) { compilerCapabilities = {}; }
+  const lang = $('lang').value, cap = compilerCapabilities[lang], chip = $('runCapability');
+  if (!chip) return;
+  if (!cap) { chip.textContent = 'Browser tool'; chip.className = ''; return; }
+  chip.textContent = cap.mode === 'compiler' && !cap.configuredImage ? 'Compiler image needed' : (cap.mode === 'compiler' ? `Compiler: ${cap.compiler}` : 'Sandbox runtime');
+  chip.className = cap.mode === 'compiler' && !cap.configuredImage ? 'warn' : 'ready';
+}
+$('stopBtn').onclick = stopRun;
+$('stdinBtn').onclick = () => $('stdinPanel').classList.toggle('on');
+$('lang').addEventListener('change', loadCompilerCapabilities);
+loadCompilerCapabilities();
 
 document.addEventListener('click', e => {
   if (e.target && e.target.id === 'runBtn') runCode();
@@ -2425,4 +2366,3 @@ window.addEventListener('online', () => toast('Back online.'));
 </script>
 </body>
 </html>
-
