@@ -1,6 +1,6 @@
 /**
  * MeetRoom - bounded Vercel Sandbox runner.
- * POST /api/sandbox-run { language, code, stdin }
+ * POST /api/sandbox-run { language, code, stdin } or { language, files: [{path, content}], entrypoint, stdin }
  */
 import { Sandbox } from '@vercel/sandbox';
 import { hit, ipOf } from '../lib/ratelimit.js';
@@ -8,7 +8,7 @@ import sandboxConfig from '../lib/sandbox.js';
 
 const PER_IP_PER_HOUR = Number(process.env.SANDBOX_PER_IP_PER_HOUR) || 10;
 const GLOBAL_PER_HOUR = Number(process.env.SANDBOX_GLOBAL_PER_HOUR) || 500;
-const MAX_BODY_BYTES = 96 * 1024;
+const MAX_BODY_BYTES = 320 * 1024;
 
 const json = (res, status, body) => res.status(status).json(body);
 
@@ -37,10 +37,15 @@ export default async function handler(req, res) {
         resources: { vcpus: 1 },
       });
 
+      const fileWrites = checked.files.map(f => ({
+        path: f.path,
+        content: Buffer.from(f.content),
+      }));
+
       await sandbox.writeFiles([
-        { path: checked.plan.source, content: Buffer.from(checked.code) },
+        ...fileWrites,
         { path: 'stdin.txt', content: Buffer.from(checked.stdin) },
-        { path: 'run.sh', content: Buffer.from(sandboxConfig.buildScript(checked.plan)), mode: 0o700 },
+        { path: 'run.sh', content: Buffer.from(sandboxConfig.buildScript(checked.plan, checked.entrypoint)), mode: 0o700 },
         ...(checked.plan.bootstrap ? [{ path: 'sql_runner.py', content: Buffer.from(checked.plan.bootstrap) }] : []),
       ]);
 
