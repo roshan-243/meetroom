@@ -9,6 +9,44 @@ const PROFILES = {
   cmd: { key: 'cmd', label: 'Command Prompt', prompt: 'C:\\MeetRoom> ', welcome: 'MeetRoom Command Prompt' },
   powershell: { key: 'powershell', label: 'PowerShell', prompt: 'PS C:\\MeetRoom> ', welcome: 'MeetRoom PowerShell' }
 };
+const COMPLETIONS = {
+  bash: ['cat', 'cd', 'clear', 'echo', 'env', 'exit', 'grep', 'head', 'ls', 'mkdir', 'pwd', 'printf', 'printenv', 'python3', 'sh', 'tail', 'uname', 'whoami'],
+  cmd: ['cd', 'cls', 'copy', 'del', 'dir', 'echo', 'exit', 'findstr', 'help', 'hostname', 'move', 'set', 'type', 'ver', 'where', 'whoami'],
+  powershell: ['cat', 'cd', 'Clear-Host', 'echo', 'exit', 'Get-ChildItem', 'Get-Content', 'Get-Help', 'Get-Location', 'Get-Process', 'Get-Service', 'gci', 'gcp', 'gci', 'ls', 'pwd', 'Set-Location', 'Select-String', 'Test-Path', 'Write-Output']
+};
+const ANSI = {reset: '\x1b[0m', command: '\x1b[36m', option: '\x1b[33m', string: '\x1b[32m', pipe: '\x1b[35m', comment: '\x1b[90m'};
+
+function highlightLine(line, profileKey) {
+  if (profileKey === 'bash' || !line) return line;
+  const tokenPattern = /("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|#[^\s]*|\|\||&&|\||[^\s]+)/g;
+  let output = '';
+  let cursor = 0;
+  let tokenIndex = 0;
+  let match;
+  while ((match = tokenPattern.exec(line))) {
+    output += line.slice(cursor, match.index);
+    const token = match[0];
+    let color = '';
+    if (token === '|' || token === '||' || token === '&&') color = ANSI.pipe;
+    else if (token.startsWith('#')) color = ANSI.comment;
+    else if (token.startsWith('-')) color = ANSI.option;
+    else if (/^("|')/.test(token)) color = ANSI.string;
+    else if (tokenIndex === 0 || /(?:\||&&)\s*$/.test(line.slice(0, match.index))) color = ANSI.command;
+    output += color ? color + token + ANSI.reset : token;
+    cursor = match.index + token.length;
+    tokenIndex += 1;
+  }
+  return output + line.slice(cursor);
+}
+
+function completionInfo(line, profileKey) {
+  const match = /(^|[|;&]\s*)([^\s]*)$/.exec(line);
+  if (!match) return null;
+  const prefix = match[2] || '';
+  const start = line.length - prefix.length;
+  const candidates = (COMPLETIONS[profileKey] || COMPLETIONS.bash).filter(item => item.toLowerCase().startsWith(prefix.toLowerCase()));
+  return {prefix, start, candidates};
+}
 
 export function initNativeTerminal(container, opts = {}) {
   if (!window.Terminal) {
@@ -45,12 +83,26 @@ export function initNativeTerminal(container, opts = {}) {
   let running = false;
   const history = [];
   let historyIndex = 0;
+  let completionState = null;
 
   const prompt = () => profile.prompt;
   const writePrompt = () => term.write(prompt());
   const redraw = next => {
-    term.write(`\r\x1b[2K${prompt()}${next}`);
+    term.write(`\r\x1b[2K${prompt()}${highlightLine(next, profile.key)}`);
     currentLine = next;
+  };
+
+  const complete = () => {
+    const info = completionInfo(currentLine, profile.key);
+    if (!info || !info.candidates.length) return;
+    const stateKey = `${profile.key}:${currentLine.slice(0, info.start)}:${info.prefix}`;
+    if (!completionState || completionState.key !== stateKey) completionState = {key: stateKey, candidates: info.candidates, index: 0};
+    else completionState.index = (completionState.index + 1) % completionState.candidates.length;
+    const candidate = completionState.candidates[completionState.index];
+    if (completionState.candidates.length > 1 && candidate === info.prefix) {
+      term.write('\r\n' + completionState.candidates.join('  ') + '\r\n');
+    }
+    redraw(currentLine.slice(0, info.start) + candidate + (completionState.candidates.length === 1 ? ' ' : ''));
   };
 
   term.writeln(profile.welcome);
@@ -68,6 +120,7 @@ export function initNativeTerminal(container, opts = {}) {
     }
     history.push(cmd);
     historyIndex = history.length;
+    completionState = null;
     running = true;
     try {
       const output = opts.onCommand ? await opts.onCommand(cmd, profile.key) : '(No command handler wired yet)';
@@ -93,8 +146,11 @@ export function initNativeTerminal(container, opts = {}) {
     } else if (data === '\u007f') {
       if (currentLine.length) {
         currentLine = currentLine.slice(0, -1);
-        term.write('\b \b');
+        completionState = null;
+        redraw(currentLine);
       }
+    } else if (data === '\t') {
+      if (!running) complete();
     } else if (data === '\u001b[A') {
       if (history.length) {
         historyIndex = Math.max(0, historyIndex - 1);
@@ -107,7 +163,8 @@ export function initNativeTerminal(container, opts = {}) {
       }
     } else if ([...data].every(ch => ch.charCodeAt(0) >= 32)) {
       currentLine += data;
-      term.write(data);
+      completionState = null;
+      redraw(currentLine);
     }
   });
 
@@ -119,9 +176,10 @@ export function initNativeTerminal(container, opts = {}) {
     write: text => term.write(text),
     writeln: text => term.writeln(text),
     clear: () => term.clear(),
-    clearScreen: () => { term.clear(); term.write(prompt()); },
+    clearScreen: () => { term.clear(); currentLine = ''; completionState = null; term.write(prompt()); },
     setProfile: key => {
       profile = PROFILES[key] || PROFILES.bash;
+      completionState = null;
       redraw(currentLine);
     },
     getProfile: () => profile.key,
