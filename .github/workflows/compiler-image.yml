@@ -54,7 +54,13 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            await github.request('PATCH /user/packages/container/meetroom-compiler', {
-              headers: { 'X-GitHub-Api-Version': '2022-11-28' },
-              data: { visibility: 'public' }
-            });
+            try {
+              await github.request('PATCH /user/packages/container/meetroom-compiler', {
+                headers: { 'X-GitHub-Api-Version': '2022-11-28' },
+                data: { visibility: 'public' }
+              });
+              core.info('Compiler package visibility set to public.');
+            } catch (error) {
+              core.warning(`Could not change GHCR visibility with GITHUB_TOKEN: ${error.message}`);
+              core.warning('Set the package visibility to Public in GitHub package settings or use a classic PAT with write:packages.');
+            }
