@@ -1284,28 +1284,44 @@ const JS_SNIPS = {
   fetch: "const ${1:res} = await fetch('${2:url}');\nconst ${3:data} = await ${1:res}.json();$0", tm: 'setTimeout(() => {\n\t$0\n}, ${1:1000});'
 };
 const SNIPPETS = {
-  js: JS_SNIPS,
-  ts: Object.assign({}, JS_SNIPS, {interface: 'interface ${1:Name} {\n\t$0\n}', type: 'type ${1:Name} = $0;'}),
+  js: Object.assign({}, JS_SNIPS, {const: 'const ${1:name} = ${2:value};$0', async: 'async function ${1:name}(${2:args}) {\n\t$0\n}', promise: 'new Promise((resolve, reject) => {\n\t$0\n});'}),
+  ts: Object.assign({}, JS_SNIPS, {interface: 'interface ${1:Name} {\n\t$0\n}', type: 'type ${1:Name} = $0;', enum: 'enum ${1:Name} {\n\t${2:Value},\n}', generic: 'function ${1:name}<${2:T}>(${3:value}: ${2:T}): ${4:T} {\n\treturn ${3:value};\n}'}),
   py: {def: 'def ${1:name}(${2:args}):\n\t${0:pass}', class: 'class ${1:Name}:\n\tdef __init__(self${2:, args}):\n\t\t${0:pass}', if: 'if ${1:condition}:\n\t$0',
     ife: 'if ${1:condition}:\n\t$2\nelse:\n\t$0', for: 'for ${1:item} in ${2:items}:\n\t$0', while: 'while ${1:condition}:\n\t$0',
     try: 'try:\n\t$1\nexcept ${2:Exception} as ${3:e}:\n\t$0', with: 'with ${1:open("file")} as ${2:f}:\n\t$0', main: 'if __name__ == "__main__":\n\t$0',
-    pr: 'print($1)$0', imp: 'import ${1:module}$0'},
+    pr: 'print($1)$0', imp: 'import ${1:module}$0', async: 'async def ${1:name}(${2:args}):\n\t$0', dataclass: '@dataclass\nclass ${1:Name}:\n\t${2:field}: ${3:type}', match: 'match ${1:value}:\n\tcase ${2:pattern}:\n\t\t$0'},
   java: {main: 'public static void main(String[] args) {\n\t$0\n}', sout: 'System.out.println($1);$0', class: 'public class ${1:Name} {\n\t$0\n}',
     for: 'for (int ${1:i} = 0; ${1:i} < ${2:n}; ${1:i}++) {\n\t$0\n}', fore: 'for (${1:Type} ${2:item} : ${3:items}) {\n\t$0\n}',
-    if: 'if (${1:condition}) {\n\t$0\n}', try: 'try {\n\t$1\n} catch (${2:Exception} ${3:e}) {\n\t$0\n}'},
+    if: 'if (${1:condition}) {\n\t$0\n}', try: 'try {\n\t$1\n} catch (${2:Exception} ${3:e}) {\n\t$0\n}', switch: 'switch (${1:value}) {\n\tcase ${2:caseValue}:\n\t\t$0\n\t\tbreak;\n\tdefault:\n\t\tbreak;\n}', record: 'public record ${1:Name}(${2:Type} ${3:value}) {}'},
   cpp: {main: 'int main() {\n\t$0\n\treturn 0;\n}', inc: '#include <${1:iostream}>$0', cout: 'std::cout << $1 << std::endl;$0',
     for: 'for (int ${1:i} = 0; ${1:i} < ${2:n}; ${1:i}++) {\n\t$0\n}', if: 'if (${1:condition}) {\n\t$0\n}',
-    class: 'class ${1:Name} {\npublic:\n\t$0\n};', vec: 'std::vector<${1:int}> ${2:v};$0'},
+    class: 'class ${1:Name} {\npublic:\n\t$0\n};', vec: 'std::vector<${1:int}> ${2:v};$0', ns: 'namespace ${1:name} {\n\t$0\n}', lambda: 'auto ${1:name} = [](${2:args}) {\n\t$0\n};'},
   go: {main: 'func main() {\n\t$0\n}', func: 'func ${1:name}(${2:args}) ${3:error} {\n\t$0\n}', for: 'for ${1:i} := 0; ${1:i} < ${2:n}; ${1:i}++ {\n\t$0\n}',
-    iferr: 'if err != nil {\n\t${1:return err}\n}$0', fmt: 'fmt.Println($1)$0', if: 'if ${1:condition} {\n\t$0\n}'},
+    iferr: 'if err != nil {\n\t${1:return err}\n}$0', fmt: 'fmt.Println($1)$0', if: 'if ${1:condition} {\n\t$0\n}', struct: 'type ${1:Name} struct {\n\t${2:Field} ${3:string}\n}', goroutine: 'go func() {\n\t$0\n}()', defer: 'defer ${1:cleanup}()'},
   rs: {main: 'fn main() {\n\t$0\n}', fn: 'fn ${1:name}(${2:args}) ${3:-> ()} {\n\t$0\n}', for: 'for ${1:item} in ${2:items} {\n\t$0\n}',
-    pl: 'println!("{}", $1);$0', match: 'match ${1:value} {\n\t${2:pattern} => $0,\n}'},
+    pl: 'println!("{}", $1);$0', match: 'match ${1:value} {\n\t${2:pattern} => $0,\n}', struct: 'struct ${1:Name} {\n\t${2:field}: ${3:String},\n}', impl: 'impl ${1:Name} {\n\t$0\n}', result: 'fn ${1:name}() -> Result<${2:T}, ${3:E}> {\n\tOk(${4:value})\n}'},
   sql: {sel: 'SELECT ${1:*}\nFROM ${2:table}\nWHERE ${3:condition};$0', ins: 'INSERT INTO ${1:table} (${2:columns})\nVALUES (${3:values});$0',
     upd: 'UPDATE ${1:table}\nSET ${2:column} = ${3:value}\nWHERE ${4:condition};$0', del: 'DELETE FROM ${1:table}\nWHERE ${2:condition};$0',
-    ct: 'CREATE TABLE ${1:name} (\n\tid INTEGER PRIMARY KEY,\n\t$0\n);'},
+    ct: 'CREATE TABLE ${1:name} (\n\tid INTEGER PRIMARY KEY,\n\t$0\n);', join: 'SELECT ${1:columns}\nFROM ${2:left}\nJOIN ${3:right} ON ${2:left}.${4:id} = ${3:right}.${4:id};$0', index: 'CREATE INDEX ${1:name} ON ${2:table} (${3:column});$0'},
   css: {flex: 'display: flex;\njustify-content: ${1:center};\nalign-items: ${2:center};$0', grid: 'display: grid;\ngrid-template-columns: ${1:repeat(3, 1fr)};\ngap: ${2:1rem};$0',
-    abs: 'position: absolute;\ntop: ${1:0};\nleft: ${2:0};$0', media: '@media (max-width: ${1:768px}) {\n\t$0\n}', trans: 'transition: ${1:all} ${2:0.3s} ${3:ease};$0'}
+    abs: 'position: absolute;\ntop: ${1:0};\nleft: ${2:0};$0', media: '@media (max-width: ${1:768px}) {\n\t$0\n}', trans: 'transition: ${1:all} ${2:0.3s} ${3:ease};$0', gridarea: 'grid-area: ${1:name};$0', vars: '--${1:color}: ${2:#4c8dff};$0'},
+  json: {obj: '{\n\t"${1:key}": ${2:value}\n}$0', arr: '[\n\t${1:value}\n]$0', pair: '"${1:key}": ${2:value}$0'},
+  md: {h1: '# ${1:Title}$0', h2: '## ${1:Section}$0', link: '[${1:label}](${2:https://example.com})$0', code: '```${1:language}\n$0\n```', task: '- [ ] ${1:task}$0'}
 };
+const LANGUAGE_WORDS = {
+  js: ['Array', 'Date', 'JSON', 'Math', 'Promise', 'console', 'document', 'fetch', 'localStorage', 'setTimeout', 'undefined'],
+  ts: ['Array', 'Date', 'JSON', 'Math', 'Promise', 'Record', 'Readonly', 'string', 'number', 'boolean', 'unknown', 'console', 'fetch'],
+  py: ['async', 'await', 'class', 'def', 'dict', 'for', 'from', 'import', 'list', 'None', 'print', 'set', 'str', 'tuple', 'with', 'yield'],
+  java: ['ArrayList', 'HashMap', 'List', 'Map', 'Object', 'Override', 'String', 'System', 'public', 'private', 'static', 'final', 'interface'],
+  cpp: ['auto', 'bool', 'const', 'int', 'std', 'string', 'vector', 'unordered_map', 'iostream', 'nullptr', 'constexpr', 'template'],
+  go: ['bool', 'byte', 'defer', 'error', 'fmt', 'go', 'int', 'interface', 'make', 'range', 'string', 'struct', 'sync', 'type'],
+  rs: ['String', 'Vec', 'Option', 'Result', 'Some', 'None', 'Ok', 'Err', 'fn', 'let', 'mut', 'match', 'impl', 'trait', 'use'],
+  sql: ['SELECT', 'FROM', 'WHERE', 'JOIN', 'GROUP BY', 'ORDER BY', 'INSERT', 'UPDATE', 'DELETE', 'CREATE TABLE', 'COUNT', 'COALESCE'],
+  css: ['display', 'flex', 'grid', 'position', 'color', 'background', 'margin', 'padding', 'border', 'font-size', 'transform', 'transition'],
+  json: ['true', 'false', 'null'],
+  md: ['#', '##', '###', '- [ ]', '> quote', '```']
+};
+const HTML_TAGS = ['a', 'button', 'div', 'form', 'h1', 'h2', 'header', 'img', 'input', 'main', 'nav', 'p', 'section', 'span', 'table', 'textarea'];
 function findExpansion(lang, before) {
   if (lang === 'html') {
     if (/<[A-Za-z][^<>]*$/.test(before)) return null;           // inside a tag, not text
@@ -1363,10 +1379,13 @@ function setupEditorTools() {
     provideCompletionItems(model, pos) {
       if (!S.snippets) return {suggestions: []};
       const before = model.getValueInRange({startLineNumber: pos.lineNumber, startColumn: 1, endLineNumber: pos.lineNumber, endColumn: pos.column});
-      const hit = findExpansion('html', before); if (!hit) return {suggestions: []};
-      return {suggestions: [{label: hit.run, kind, insertText: hit.snippet, insertTextRules: rule, detail: 'Expand abbreviation (Tab)',
+      const hit = findExpansion('html', before);
+      if (hit) return {suggestions: [{label: hit.run, kind, insertText: hit.snippet, insertTextRules: rule, detail: 'Expand abbreviation (Tab)',
         documentation: {value: '```html\n' + plain(hit.snippet) + '\n```'}, sortText: '0', filterText: hit.run, preselect: true,
         range: {startLineNumber: pos.lineNumber, startColumn: pos.column - hit.run.length, endLineNumber: pos.lineNumber, endColumn: pos.column}}]};
+      const w = model.getWordUntilPosition(pos), htmlKind = monaco.languages.CompletionItemKind.Keyword;
+      return {suggestions: HTML_TAGS.map(tag => ({label: tag, kind: htmlKind, insertText: `<${tag}>$0</${tag}>`, insertTextRules: rule, detail: 'HTML element', sortText: '1' + tag,
+        range: {startLineNumber: pos.lineNumber, startColumn: w.startColumn, endLineNumber: pos.lineNumber, endColumn: w.endColumn}}))};
     }
   });
   Object.keys(SNIPPETS).forEach(code => {
@@ -1375,7 +1394,10 @@ function setupEditorTools() {
         if (!S.snippets) return {suggestions: []};
         const t = SNIPPETS[code], w = model.getWordUntilPosition(pos);
         const range = {startLineNumber: pos.lineNumber, startColumn: w.startColumn, endLineNumber: pos.lineNumber, endColumn: w.endColumn};
-        return {suggestions: Object.keys(t).map(k => ({label: k, kind, insertText: t[k], insertTextRules: rule, detail: 'Snippet', documentation: {value: '```\n' + plain(t[k]) + '\n```'}, sortText: '0' + k, range}))};
+        const snippets = Object.keys(t).map(k => ({label: k, kind, insertText: t[k], insertTextRules: rule, detail: 'Starter snippet', documentation: {value: '```\n' + plain(t[k]) + '\n```'}, sortText: '0' + k, range}));
+        const wordKind = monaco.languages.CompletionItemKind.Keyword;
+        const words = (LANGUAGE_WORDS[code] || []).filter(word => !Object.prototype.hasOwnProperty.call(t, word)).map(word => ({label: word, kind: wordKind, insertText: word, detail: 'Language suggestion', sortText: '1' + word, range}));
+        return {suggestions: snippets.concat(words)};
       }
     });
   });
