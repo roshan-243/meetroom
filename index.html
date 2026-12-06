@@ -119,7 +119,19 @@ input[type=range]{padding:0}
 .person .h .nm{flex:1;overflow-wrap:anywhere}
 .person .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .person .acts .rm{color:var(--red)}
-#codeTools{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--bd)}
+#codeTools{display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid var(--bd);background:linear-gradient(180deg,var(--panel),var(--panel2));min-height:46px}
+#codeTools .editorBrand{display:flex;align-items:center;gap:7px;min-width:145px;color:var(--tx);font-size:.82rem;white-space:nowrap}
+#codeTools .editorBrand strong{font-weight:650;letter-spacing:.01em}
+#codeTools .editorBrand small{display:block;color:var(--mut);font-size:.68rem;margin-top:1px}
+#codeTools .liveDot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+#codeTools .toolDivider{width:1px;height:22px;background:var(--bd);margin:0 2px}
+#codeTools .context{display:flex;align-items:center;gap:5px;min-width:0;color:var(--mut);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#codeTools .context b{color:var(--tx);font-weight:500}
+#codeTools .context .slash{opacity:.5}
+#codeTools button,#codeTools select{border-radius:7px}
+#codeTools #cmdBtn{border-color:color-mix(in srgb,var(--ac) 42%,var(--bd));background:color-mix(in srgb,var(--ac) 9%,var(--panel2));color:var(--tx);white-space:nowrap}
+#codeTools #filesBtn{background:transparent;border-color:transparent;color:var(--mut)}
+#codeTools #filesBtn:hover,#codeTools #filesBtn.on{background:var(--panel);border-color:var(--bd);color:var(--tx)}
 #codeTools select{width:auto;flex:1}
 #codeTools{flex-wrap:wrap}
 #codeTools button{padding:5px 9px;font-size:.85rem}
@@ -139,12 +151,23 @@ input[type=range]{padding:0}
 #previewPane iframe{display:block;min-height:280px}
 #outputPanel{scrollbar-width:thin}
 #monacoBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.9rem}
-#codeStatusBar{display:flex;align-items:center;gap:8px;padding:4px 10px;border-top:1px solid var(--bd);font-size:.78rem;color:var(--mut);background:var(--panel2)}
+#codeStatusBar{display:flex;align-items:center;gap:10px;padding:4px 10px;border-top:1px solid var(--bd);font-size:.74rem;color:var(--mut);background:var(--panel2);min-height:28px}
+#codeStatusBar .statusGroup{display:flex;align-items:center;gap:8px;min-width:0}
+#codeStatusBar .statusItem{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#codeStatusBar .statusItem strong{color:var(--tx);font-weight:500}
+#codeStatusBar .statusSpacer{flex:1}
+#codeStatusBar .statusLive{display:inline-flex;align-items:center;gap:5px;color:var(--ok)}
+#codeStatusBar .statusLive i{width:6px;height:6px;border-radius:50%;background:currentColor}
 #codeStatus{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #side.wide{width:68vw;max-width:none}
 .rcur{border-left:2px solid var(--c);margin-left:-1px}
 .helplink{display:block;text-align:center;margin-top:14px;color:var(--ac);font-size:.9rem;text-decoration:none}
 #codeBody{flex:1;min-height:0;display:flex}
+#editorRail{width:42px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:var(--bg);border-right:1px solid var(--bd)}
+#editorRail button{width:32px;height:32px;padding:0;border:1px solid transparent;background:transparent;color:var(--mut);border-radius:7px;font-size:1rem}
+#editorRail button:hover,#editorRail button.on{color:var(--tx);background:var(--panel);border-color:var(--bd)}
+#editorRail button.on{box-shadow:inset 2px 0 var(--ac)}
+#editorRail .railSpacer{flex:1}
 #monacoBox{min-width:0}
 #explorer{width:224px;flex:none;border-right:1px solid var(--bd);display:flex;flex-direction:column;background:var(--panel2);min-height:0}
 #exHead{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
@@ -200,7 +223,7 @@ input[type=range]{padding:0}
 .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .sw.on{border-color:var(--tx)}
 .note{color:var(--mut);font-size:.82rem;padding:10px 0}
-@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}}
+@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}}
 .solo #stage,.solo #tabs,.solo #copyBtn,.solo #count,.solo #hostBadge,.solo #wideBtn,.solo #bar button:not(.leave){display:none!important}
 .solo #side{width:100%!important;max-width:none!important;height:100%!important;border:0!important}
 .solo #bar{padding:8px}
@@ -352,7 +375,10 @@ input[type=range]{padding:0}
       </div>
       <div class="pane" id="codeP">
         <div id="codeTools" role="toolbar" aria-label="Code editor tools">
-          <button id="filesBtn" title="Browse files on this computer">📁 Files</button>
+          <div class="editorBrand"><span class="liveDot" aria-hidden="true"></span><span><strong>MeetRoom Editor</strong><small>shared workspace</small></span></div>
+          <div class="context" aria-label="Current workspace"><b>Room code</b><span class="slash">/</span><span>live document</span></div>
+          <span class="toolDivider" aria-hidden="true"></span>
+          <button id="filesBtn" title="Browse files on this computer">▤ Explorer</button>
           <div id="runGroup"><button id="runBtn" class="sm pri" title="Run code (Ctrl+Enter)">▶ Run</button><button id="stopBtn" class="sm" title="Stop the current run" disabled>■ Stop</button><span id="runStatus" role="status">Ready</span><span id="runCapability">Checking compiler…</span></div>
           <select id="lang">
             <option value="txt">Plain text</option><option value="js">JavaScript</option><option value="ts">TypeScript</option>
@@ -362,7 +388,7 @@ input[type=range]{padding:0}
           </select>
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
-          <button id="cmdBtn" title="Command palette (F1)">Commands</button>
+          <button id="cmdBtn" title="Command palette (F1)">⌘ Command Center</button>
           <button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
         </div>
         <!-- Sub-tabs: Code / Preview / Console -->
@@ -376,6 +402,13 @@ input[type=range]{padding:0}
         <div id="stdinPanel"><label for="stdin"><span>Standard input</span><span>Up to 16 KiB · sent only when you run</span></label><textarea id="stdin" spellcheck="false" placeholder="Optional input for your program…"></textarea></div>
         <div id="codeBody" style="flex:1;min-height:0;display:flex;flex-direction:column">
           <div id="editorArea" style="flex:1;min-height:0;display:flex">
+            <div id="editorRail" aria-label="Editor views">
+              <button id="railExplorer" class="on" title="Explorer" aria-label="Explorer">▤</button>
+              <button id="railSearch" title="Search is coming soon" aria-label="Search">⌕</button>
+              <button id="railSource" title="Source control is coming soon" aria-label="Source control">⑂</button>
+              <span class="railSpacer"></span>
+              <button id="railSettings" title="Open MeetRoom settings" aria-label="Settings">⚙</button>
+            </div>
             <div id="explorer" class="hidden">
               <div id="exHead"><span>Explorer</span><span class="sp"></span>
                 <button id="exOpen" title="Open a folder from this computer">📂</button>
@@ -397,7 +430,11 @@ input[type=range]{padding:0}
           <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
           <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#012456;flex-direction:column"><div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Each command runs in an isolated Sandbox with network disabled. The shell session is stateless between commands.</div></div>
         </div>
-        <div id="codeStatusBar"><span id="codeStatus">Shared code</span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Next problem</button></div>
+        <div id="codeStatusBar">
+          <div class="statusGroup"><span class="statusLive"><i></i>Live sync</span><span id="codeStatus" class="statusItem">Shared code</span></div>
+          <span class="statusSpacer"></span>
+          <div class="statusGroup"><span class="statusItem optional">UTF-8</span><span class="statusItem optional">LF</span><span id="statusLanguage" class="statusItem"><strong>Plain text</strong></span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Problems</button></div>
+        </div>
       </div>
       <div class="pane" id="filesP">
         <div id="files"><div class="sys">Offer a file (up to 2 GB). Each person chooses whether to accept it, and it goes straight to them. Keep this tab open until it finishes.</div></div>
@@ -1533,7 +1570,7 @@ async function saveLiveToFolder() {
 
 function toggleExplorer(force) {
   explorerOn = force === undefined ? !explorerOn : force;
-  $('explorer').classList.toggle('hidden', !explorerOn); $('filesBtn').classList.toggle('on', explorerOn);
+  $('explorer').classList.toggle('hidden', !explorerOn); $('filesBtn').classList.toggle('on', explorerOn); $('railExplorer').classList.toggle('on', explorerOn);
   if (explorerOn) { $('side').classList.add('wide'); $('wideBtn').textContent = 'Shrink'; renderTree(); }
   if (mon) setTimeout(() => mon.layout(), 60);
 }
@@ -1541,6 +1578,10 @@ $('filesBtn').onclick = () => toast('The editor is still loading…');
 
 function setupExplorer() {
   $('filesBtn').onclick = () => toggleExplorer();
+  $('railExplorer').onclick = () => toggleExplorer();
+  $('railSearch').onclick = () => toast('Search across the shared document is coming soon.');
+  $('railSource').onclick = () => toast('Source control is available through your room files.');
+  $('railSettings').onclick = () => $('gearBtn').click();
   $('saveBtn').onclick = () => saveShortcut();
   $('exOpen').onclick = openFolder;
   $('exNewFile').onclick = () => createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || (ws && ws.root)), 'file');
@@ -1549,6 +1590,8 @@ function setupExplorer() {
   $('exSend').onclick = sendToLive; $('exSaveLive').onclick = saveLiveToFolder;
   $('lang').onchange = () => {
     const v = $('lang').value;
+    const label = $('lang').options[$('lang').selectedIndex]?.textContent || v;
+    $('statusLanguage').innerHTML = '<strong>' + label.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</strong>';
     if (isLive()) { sharedLang = v; ymeta.set('lang', v); }
     else { const f = activeFile(); if (f) { f.lang = v; monaco.editor.setModelLanguage(f.model, LANGMAP[v] || 'plaintext'); runChecks(); } }
   };
