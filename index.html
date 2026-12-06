@@ -11,10 +11,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1115">
 <style>
-/* three built-in themes. The interface and the meeting room can each use a different one. */
+/* Interface and meeting themes remain independent from the editor workbench themes. */
 :root,[data-theme="midnight"]{--bg:#0f1115;--panel:#181b22;--panel2:#20242d;--tx:#eceef2;--mut:#8b93a1;--bd:#2a2f3a;--me:#25407a;--ed:#12151b;--edtx:#e6e9ef;--overlay:#000a;--offbg:#3a1d20;--offbd:#5c2a2f;--offtx:#ffb4b7;color-scheme:dark}
 [data-theme="daylight"]{--bg:#f3f4f7;--panel:#ffffff;--panel2:#eef0f4;--tx:#16181d;--mut:#667085;--bd:#dde1e8;--me:#dce9ff;--ed:#fbfbfc;--edtx:#1c1f26;--overlay:#0007;--offbg:#fde8e9;--offbd:#f3b9bc;--offtx:#a4262c;color-scheme:light}
 [data-theme="sunset"]{--bg:#1a1218;--panel:#251a22;--panel2:#31232d;--tx:#f5ebe6;--mut:#b49a9f;--bd:#432f3a;--me:#6b3a3a;--ed:#1d141a;--edtx:#f3e6e0;--overlay:#000a;--offbg:#4a2020;--offbd:#7a3535;--offtx:#ffc2b8;color-scheme:dark}
+#codeP[data-workbench-theme="dark-modern"]{--bg:#181818;--panel:#202020;--panel2:#2a2d2e;--tx:#f1f1f1;--mut:#9da3ad;--bd:#3a3d41;--ed:#1e1e1e;--edtx:#d4d4d4;--ac:#4f9cff;color-scheme:dark}
+#codeP[data-workbench-theme="light-modern"]{--bg:#f7f8fa;--panel:#ffffff;--panel2:#eef1f5;--tx:#24292f;--mut:#667085;--bd:#d6dbe3;--ed:#ffffff;--edtx:#24292f;--ac:#0969da;color-scheme:light}
+#codeP[data-workbench-theme="high-contrast"]{--bg:#000000;--panel:#050505;--panel2:#111111;--tx:#ffffff;--mut:#f0f0f0;--bd:#ffffff;--ed:#000000;--edtx:#ffffff;--ac:#ffcc00;color-scheme:dark}
+#codeP[data-workbench-theme="high-contrast"] button:hover,#codeP[data-workbench-theme="high-contrast"] .etab.on,#codeP[data-workbench-theme="high-contrast"] #editorRail button.on{outline:2px solid var(--ac);outline-offset:-2px}
+#codeP[data-workbench-theme="high-contrast"] #codeTools,#codeP[data-workbench-theme="high-contrast"] #codeStatusBar{border-color:var(--bd)}
 :root{--ac:#4c8dff;--red:#e5484d;--ok:#30a46c}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -276,6 +281,8 @@ input[type=range]{padding:0}
       <div class="throw" id="thIface"></div>
       <div class="thlabel">Meeting theme<small>Video room, chat and code editor</small></div>
       <div class="throw" id="thMeet"></div>
+      <div class="thlabel">Workbench theme<small>Editor chrome, panels and code surface</small></div>
+      <div class="throw" id="thWorkbench"></div>
     </div>
     <p class="fine" style="text-align:center;margin-top:24px">MeetRoom is for people 13 and over. <a href="#" data-v="vPrivacy" style="color:var(--ac)">Privacy &amp; Terms</a></p>
   </div>
@@ -462,7 +469,7 @@ input[type=range]{padding:0}
     <div id="sbody">
       <div class="sp-pane on" id="sGeneral">
         <div class="set"><div class="l">Display name</div><div class="c"><input id="setName" maxlength="24"></div></div>
-        <div class="note">Themes are on the Home tab of the start page. During a meeting, the 🌓 button in the top bar switches the meeting theme.</div>
+        <div class="note">Interface, meeting, and workbench themes are on the Home tab of the start page. During a meeting, the 🌓 button switches the meeting theme.</div>
         <div class="set"><div class="l">Accent color</div><div class="c auto" id="swatches"></div></div>
         <div class="set"><div class="l">Text size</div>
           <div class="c"><div class="seg" id="segSize"><button data-v="s">Small</button><button data-v="m">Medium</button><button data-v="l">Large</button></div></div></div>
@@ -556,7 +563,12 @@ const THEMES = {
   daylight: {name:'Daylight', dark:false, bg:'#f3f4f7', panel:'#ffffff', panel2:'#eef0f4', tx:'#16181d'},
   sunset:   {name:'Sunset',   dark:true,  bg:'#1a1218', panel:'#251a22', panel2:'#31232d', tx:'#f5ebe6'}
 };
-const DEFAULTS = {name:'', theme:'system', mtheme:'same', accent:'#4c8dff', size:'m', showNames:true, mirror:true, hideSelf:false, sounds:true,
+const WORKBENCH_THEMES = {
+  'dark-modern': {name:'Dark Modern', dark:true, bg:'#181818', panel:'#202020', panel2:'#2a2d2e', tx:'#f1f1f1'},
+  'light-modern': {name:'Light Modern', dark:false, bg:'#f7f8fa', panel:'#ffffff', panel2:'#eef1f5', tx:'#24292f'},
+  'high-contrast': {name:'High Contrast', dark:true, bg:'#000000', panel:'#050505', panel2:'#111111', tx:'#ffffff'}
+};
+const DEFAULTS = {name:'', theme:'system', mtheme:'same', wtheme:'dark-modern', accent:'#4c8dff', size:'m', showNames:true, mirror:true, hideSelf:false, sounds:true,
   quality:'med', ec:true, ns:true, agc:true, micId:'', camId:'', spkId:'', edFont:13, tab:'2', wrap:false, lint:true, lineNums:true, minimap:false, formatOnSave:true, formatOnType:true, autoTags:true, snippets:true, suggestBrackets:true, completeBrackets:true};
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(lsGet('mr_settings') || '{}')); } catch (e) {}
@@ -574,10 +586,12 @@ function curThemes() {
   return {it, mt: THEMES[S.mtheme] ? S.mtheme : it};
 }
 function applySettings() {
-  const {it, mt} = curThemes(), theme = THEMES[mt].dark ? 'dark' : 'light';
+  const {it, mt} = curThemes();
   const r = document.documentElement;
   r.setAttribute('data-theme', it);
   const rm = $('room'); if (rm) rm.setAttribute('data-theme', mt);
+  const wb = WORKBENCH_THEMES[S.wtheme] ? S.wtheme : 'dark-modern';
+  const codePane = $('codeP'); if (codePane) codePane.setAttribute('data-workbench-theme', wb);
   r.style.setProperty('--ac', S.accent);
   r.style.fontSize = {s:'13.5px', m:'15px', l:'17px'}[S.size] || '15px';
   document.body.classList.toggle('nonames', !S.showNames);
@@ -588,7 +602,7 @@ function applySettings() {
   document.querySelectorAll('video').forEach(v => { if (S.spkId && v.setSinkId) v.setSinkId(S.spkId).catch(() => {}); });
   if (mon) {
     mon.updateOptions({fontSize: S.edFont, tabSize: +S.tab, wordWrap: S.wrap ? 'on' : 'off', minimap: {enabled: !!S.minimap}, lineNumbers: S.lineNums ? 'on' : 'off', formatOnType: !!S.formatOnType});
-    defineMeetroomThemes(); monaco.editor.setTheme(theme === 'dark' ? 'meetroom-dark' : 'meetroom-light');
+    defineMeetroomThemes(); monaco.editor.setTheme(editorThemeFor(wb));
     applyDiag(); runChecks();
   }
 }
@@ -702,10 +716,14 @@ function applyDiag() {
   monaco.languages.css.cssDefaults.setOptions({validate: !off});
 }
 
-// VS Code-like themes
+function editorThemeFor(workbenchTheme) {
+  return workbenchTheme === 'light-modern' ? 'meetroom-light-modern' : workbenchTheme === 'high-contrast' ? 'meetroom-high-contrast' : 'meetroom-dark-modern';
+}
+
+// MeetRoom workbench themes use Monaco tokens, but keep their own names and palette.
 function defineMeetroomThemes() {
   if (!monaco || monaco.editor._meetroomThemes) return;
-  monaco.editor.defineTheme('meetroom-dark', {
+  monaco.editor.defineTheme('meetroom-dark-modern', {
     base: 'vs-dark',
     inherit: true,
     rules: [
@@ -727,14 +745,38 @@ function defineMeetroomThemes() {
       'editorSuggestWidget.background': '#252526'
     }
   });
-  monaco.editor.defineTheme('meetroom-light', {
+  monaco.editor.defineTheme('meetroom-light-modern', {
     base: 'vs',
     inherit: true,
     rules: [],
     colors: {
       'editor.background': '#FFFFFF',
       'editor.lineHighlightBackground': '#F0F0F0',
-      'editor.selectionBackground': '#ADD6FF'
+      'editor.selectionBackground': '#ADD6FF',
+      'editorWidget.background': '#FFFFFF',
+      'editorSuggestWidget.background': '#FFFFFF'
+    }
+  });
+  monaco.editor.defineTheme('meetroom-high-contrast', {
+    base: 'hc-black',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '7CFC00', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'FFCC00', fontStyle: 'bold' },
+      { token: 'string', foreground: '00FFFF' },
+      { token: 'number', foreground: 'FFFFFF' },
+      { token: 'type', foreground: 'FF80FF' }
+    ],
+    colors: {
+      'editor.background': '#000000',
+      'editor.foreground': '#FFFFFF',
+      'editorLineNumber.foreground': '#FFFFFF',
+      'editorCursor.foreground': '#FFCC00',
+      'editor.selectionBackground': '#5A4300',
+      'editor.lineHighlightBackground': '#202020',
+      'editorWidget.background': '#050505',
+      'editorWidget.border': '#FFFFFF',
+      'editorSuggestWidget.background': '#050505'
     }
   });
   monaco.editor._meetroomThemes = true;
@@ -746,9 +788,9 @@ function initMonaco() {
   ts.typescriptDefaults.setCompilerOptions({target: ts.ScriptTarget.ES2020, allowNonTsExtensions: true});
   applyDiag();
   defineMeetroomThemes();
-  const dark = THEMES[curThemes().mt].dark;
+  const workbenchTheme = WORKBENCH_THEMES[S.wtheme] ? S.wtheme : 'dark-modern';
   mon = monaco.editor.create(box, {
-    value: ytext.toString(), language: LANGMAP[sharedLang] || 'plaintext', theme: dark ? 'meetroom-dark' : 'meetroom-light',
+    value: ytext.toString(), language: LANGMAP[sharedLang] || 'plaintext', theme: editorThemeFor(workbenchTheme),
     automaticLayout: true, fontSize: S.edFont, tabSize: +S.tab, insertSpaces: true, wordWrap: S.wrap ? 'on' : 'off',
     minimap: {enabled: !!S.minimap}, lineNumbers: S.lineNums ? 'on' : 'off', bracketPairColorization: {enabled: true},
     guides: {indentation: true, bracketPairs: true}, scrollBeyondLastLine: false, renderWhitespace: 'selection',
@@ -1619,9 +1661,11 @@ $('helpBtn').onclick = () => window.open('tutorial.html', '_blank', 'noopener');
 
 /* ---------- theme pickers on the Home tab ---------- */
 function renderThemePickers() {
-  const build = (host, key, neutralVal, neutralLabel, neutralSub) => {
+  const build = (host, key, neutralVal, neutralLabel, neutralSub, source) => {
     host.innerHTML = '';
-    [[neutralVal, neutralLabel, null], ...Object.entries(THEMES).map(([k, t]) => [k, t.name, t])].forEach(([val, label, t]) => {
+    const choices = neutralVal == null ? [] : [[neutralVal, neutralLabel, null]];
+    choices.push(...Object.entries(source || THEMES).map(([k, t]) => [k, t.name, t]));
+    choices.forEach(([val, label, t]) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'thm' + (S[key] === val ? ' on' : '');
       if (t) { b.style.background = `linear-gradient(135deg, ${t.bg} 0 55%, ${t.panel2} 55% 100%)`; b.style.color = t.tx; }
       const n = document.createElement('span'); n.textContent = label; b.appendChild(n);
@@ -1630,8 +1674,9 @@ function renderThemePickers() {
       host.appendChild(b);
     });
   };
-  build($('thIface'), 'theme', 'system', 'System', 'Follows your device');
-  build($('thMeet'), 'mtheme', 'same', 'Same as interface', 'Matches the interface');
+  build($('thIface'), 'theme', 'system', 'System', 'Follows your device', THEMES);
+  build($('thMeet'), 'mtheme', 'same', 'Same as interface', 'Matches the interface', THEMES);
+  build($('thWorkbench'), 'wtheme', null, null, '', WORKBENCH_THEMES);
 }
 renderThemePickers();
 
