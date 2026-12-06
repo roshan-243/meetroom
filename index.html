@@ -132,8 +132,11 @@ input[type=range]{padding:0}
 #stdinPanel.on{display:block}
 #stdinPanel label{display:flex;justify-content:space-between;color:var(--mut);font-size:.78rem;margin-bottom:5px}
 #stdin{display:block;width:100%;min-height:54px;max-height:150px;resize:vertical;background:var(--ed);color:var(--edtx);border:1px solid var(--bd);border-radius:8px;padding:7px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#runSummary{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:.76rem;padding:5px 8px;border-bottom:1px solid var(--bd);background:var(--panel2)}
+#runSummary{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:.76rem;padding:5px 8px;border-bottom:1px solid var(--bd);background:var(--panel2);flex-wrap:wrap}
 #runSummary b{color:var(--tx)}
+#runMeta{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#terminalNote{padding:5px 10px;border-top:1px solid #17457d;background:#012456;color:#b7d5ff;font-size:.74rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#previewPane iframe{display:block;min-height:280px}
 #outputPanel{scrollbar-width:thin}
 #monacoBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.9rem}
 #codeStatusBar{display:flex;align-items:center;gap:8px;padding:4px 10px;border-top:1px solid var(--bd);font-size:.78rem;color:var(--mut);background:var(--panel2)}
@@ -388,11 +391,11 @@ input[type=range]{padding:0}
           </div>
           <!-- Preview pane (HTML only) -->
           <div id="previewPane" style="flex:1;min-height:0;display:none;background:#fff">
-            <iframe id="htmlPreview" style="width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin"></iframe>
+            <iframe id="htmlPreview" title="Live HTML preview" style="width:100%;height:100%;border:0" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
           </div>
           <!-- Smaller console -->
-          <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span></div><div id="outputPanel" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
-          <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#012456;flex-direction:column"><div id="terminalContainer" style="flex:1;min-height:260px"></div></div>
+          <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
+          <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#012456;flex-direction:column"><div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Each command runs in an isolated Sandbox with network disabled. The shell session is stateless between commands.</div></div>
         </div>
         <div id="codeStatusBar"><span id="codeStatus">Shared code</span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Next problem</button></div>
       </div>
@@ -473,7 +476,11 @@ input[type=range]{padding:0}
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.0/dist/livekit-client.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
 <script type="module">
+import { initNativeTerminal } from './upgrades/modules/terminal.js';
 /* If Yjs cannot be loaded (offline, blocked CDN) the app still starts. A tiny stand-in keeps the local editor working; live sharing is off. */
 function makeYStub() {
   class YText { constructor() { this.s = ''; } toString() { return this.s; } insert(i, t) { this.s = this.s.slice(0, i) + t + this.s.slice(i); } delete(i, n) { this.s = this.s.slice(0, i) + this.s.slice(i + n); } observe() {} }
@@ -599,6 +606,7 @@ ta.addEventListener('input', () => {
   let eo = ov.length, en = nv.length;
   while (eo > s && en > s && ov[eo-1] === nv[en-1]) { eo--; en--; }
   doc.transact(() => { if (eo > s) ytext.delete(s, eo - s); if (en > s) ytext.insert(s, nv.slice(s, en)); }, 'local');
+  scheduleHtmlPreview();
 });
 ta.addEventListener('keydown', e => {
   if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText(' '.repeat(+S.tab), ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
@@ -720,10 +728,10 @@ function initMonaco() {
   });
   monModel = mon.getModel(); monModel.setEOL(monaco.editor.EndOfLineSequence.LF);
   monModel.onDidChangeContent(e => {
-    if (applyingRemote) return;
+    if (applyingRemote) { scheduleHtmlPreview(); return; }
     const ch = [...e.changes].sort((a, b) => b.rangeOffset - a.rangeOffset);   // apply from the end so offsets stay valid
     doc.transact(() => { for (const c of ch) { if (c.rangeLength) ytext.delete(c.rangeOffset, c.rangeLength); if (c.text) ytext.insert(c.rangeOffset, c.text); } }, 'local');
-    scheduleChecks();
+    scheduleChecks(); scheduleHtmlPreview();
   });
   let curT = null;
   mon.onDidChangeCursorSelection(e => {
@@ -2237,10 +2245,15 @@ function showCodeSub(sub) {
   const editorArea = document.getElementById('editorArea');
   const previewPane = document.getElementById('previewPane');
   const outputPanel = document.getElementById('outputPanel');
+  const runSummary = document.getElementById('runSummary');
+  const terminalPane = document.getElementById('terminalPane');
   if (editorArea) editorArea.style.display = sub === 'code' ? 'flex' : 'none';
   if (previewPane) previewPane.style.display = sub === 'preview' ? 'block' : 'none';
   if (outputPanel) outputPanel.style.display = sub === 'console' ? 'block' : 'none';
+  if (runSummary) runSummary.style.display = sub === 'console' ? 'flex' : 'none';
+  if (terminalPane) terminalPane.style.display = sub === 'terminal' ? 'flex' : 'none';
   if (sub === 'preview') updateHtmlPreview();
+  if (sub === 'terminal') initMeetroomTerminal();
   if (sub === 'code' && mon) setTimeout(() => mon.layout(), 50);
 }
 
@@ -2249,6 +2262,11 @@ document.addEventListener('click', e => {
   if (btn) showCodeSub(btn.dataset.sub);
 });
 
+let previewTimer = null;
+function scheduleHtmlPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => { if (($('lang') && $('lang').value) === 'html') updateHtmlPreview(); }, 180);
+}
 function updateHtmlPreview() {
   const lang = ($('lang') && $('lang').value) || '';
   const previewTab = document.getElementById('previewTab');
@@ -2259,10 +2277,42 @@ function updateHtmlPreview() {
   const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
   iframe.srcdoc = code;
 }
+let nativeTerminal = null;
+async function executeTerminalCommand(command) {
+  const cmd = String(command || '').trim();
+  if (!cmd) return '';
+  if (cmd === 'clear' || cmd === 'cls') return '\u001b[2J\u001b[H';
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: cmd})});
+  const data = await res.json().catch(() => ({}));
+  const requestId = data.requestId || res.headers.get('x-request-id') || 'unknown-request';
+  if (!res.ok) return `[error ${res.status}] ${data.error || 'Terminal request failed'}\nrequest: ${requestId}`;
+  const chunks = [];
+  if (data.stdout) chunks.push(data.stdout.replace(/\n$/, ''));
+  if (data.stderr) chunks.push(`[stderr]\n${data.stderr.replace(/\n$/, '')}`);
+  if (!chunks.length) chunks.push('(no output)');
+  chunks.push(`[exit ${Number.isInteger(data.exitCode) ? data.exitCode : 1} · ${requestId}]`);
+  return chunks.join('\n');
+}
+function initMeetroomTerminal() {
+  if (nativeTerminal) return nativeTerminal;
+  const container = $('terminalContainer');
+  if (!container) return null;
+  if (!window.Terminal || !window.FitAddon) {
+    container.textContent = 'Terminal dependencies did not load. Refresh the page to retry.';
+    container.style.padding = '12px'; container.style.color = '#ffb4b7';
+    return null;
+  }
+  nativeTerminal = initNativeTerminal(container, {height: '360px', onCommand: executeTerminalCommand});
+  return nativeTerminal;
+}
 
 // Show/hide Preview tab when language changes
 document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'lang') updateHtmlPreview();
+  if (e.target && e.target.id === 'lang') {
+    updateHtmlPreview();
+    const activeSub = document.querySelector('#codeSubtabs .subtab.on');
+    if (e.target.value !== 'html' && activeSub && activeSub.dataset.sub === 'preview') showCodeSub('code');
+  }
 });
 
 /* ---------- Code Runner: local previews plus bounded remote compilers ---------- */
@@ -2275,17 +2325,36 @@ function setRunStatus(text, kind) {
   const el = $('runStatus'); if (!el) return;
   el.textContent = text; el.className = kind || '';
 }
-function finishRun(text, kind, exitCode) {
+function finishRun(text, kind, exitCode, meta) {
   clearInterval(runTimer); runTimer = null; activeRun = null;
   $('runBtn').disabled = false; $('stopBtn').disabled = true;
   setRunStatus(text, kind);
   $('runExit').textContent = exitCode === undefined ? '—' : `Exit ${exitCode}`;
-  $('runTime').textContent = runStartedAt ? `${((performance.now() - runStartedAt) / 1000).toFixed(2)}s` : '—';
+  $('runTime').textContent = meta && Number.isFinite(meta.durationMs) ? `${(meta.durationMs / 1000).toFixed(2)}s` : (runStartedAt ? `${((performance.now() - runStartedAt) / 1000).toFixed(2)}s` : '—');
+  const detail = [];
+  if (meta && Number.isFinite(meta.sandboxCreateMs)) detail.push(`start ${(meta.sandboxCreateMs / 1000).toFixed(2)}s`);
+  if (meta && Number.isFinite(meta.executionMs)) detail.push(`exec ${(meta.executionMs / 1000).toFixed(2)}s`);
+  if (meta && Number.isInteger(meta.fileCount) && meta.fileCount > 1) detail.push(`${meta.fileCount} files · ${meta.entrypoint || 'entrypoint'}`);
+  if (meta && meta.requestId) detail.push(meta.requestId);
+  $('runMeta').textContent = detail.join(' · ');
+  $('runMeta').title = meta && meta.requestId ? `Request ${meta.requestId}` : 'Run diagnostics';
 }
 function showRunOutput(text, truncated) {
   const out = $('outputPanel'); if (!out) return;
   out.textContent = text || '(no output)';
   $('runLimit').textContent = truncated ? 'Output truncated at 64 KiB' : '';
+}
+async function copyRunOutput() {
+  const text = $('outputPanel') ? $('outputPanel').textContent : '';
+  if (!text) return toast('There is no output to copy yet.');
+  try { await navigator.clipboard.writeText(text); toast('Output copied.'); } catch (e) { toast('Clipboard access was blocked. Select the output and copy it manually.'); }
+}
+function downloadRunOutput() {
+  const text = $('outputPanel') ? $('outputPanel').textContent : '';
+  if (!text) return toast('There is no output to save yet.');
+  const lang = ($('lang') && $('lang').value) || 'run';
+  const blob = new Blob([text], {type: 'text/plain;charset=utf-8'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `meetroom-${lang}-output.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function parseCompilerDiagnostic(text) {
   if (!mon || !curModel() || !text) return;
@@ -2295,19 +2364,22 @@ function parseCompilerDiagnostic(text) {
 }
 async function runRemote(lang, code, signal) {
   const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: lang, code, stdin: $('stdin') ? $('stdin').value : ''}), signal});
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Runner returned ${res.status}`);
+  const raw = await res.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch (e) { data = {error: raw.slice(0, 500)}; }
+  data.requestId = data.requestId || res.headers.get('x-request-id') || '';
+  if (!res.ok) { const error = new Error(data.error || `Runner returned ${res.status}`); error.requestId = data.requestId; throw error; }
   return data;
 }
 function runCode() {
   if (activeRun) return toast('A run is already in progress. Stop it first.');
-  showCodeSub('console');
   const lang = ($('lang') && $('lang').value) || 'txt', model = typeof curModel === 'function' ? curModel() : null, code = model ? model.getValue() : (ytext ? ytext.toString() : '');
+  showCodeSub(lang === 'html' ? 'preview' : 'console');
   const out = $('outputPanel'); if (!out) return;
   out.style.display = 'block'; out.textContent = ''; $('runExit').textContent = '—'; $('runLimit').textContent = ''; runStartedAt = performance.now();
-  $('runBtn').disabled = true; $('stopBtn').disabled = false; setRunStatus('Running · 0.0s', 'running'); runTimer = setInterval(() => setRunStatus(`Running · ${((performance.now() - runStartedAt) / 1000).toFixed(1)}s`, 'running'), 100);
+  $('runBtn').disabled = true; $('stopBtn').disabled = false; $('runMeta').textContent = ''; $('runMeta').title = 'Run diagnostics'; setRunStatus('Running · 0.0s', 'running'); runTimer = setInterval(() => setRunStatus(`Running · ${((performance.now() - runStartedAt) / 1000).toFixed(1)}s`, 'running'), 100);
   const controller = new AbortController(); activeRun = {controller};
-  const done = (text, kind, exit) => finishRun(text, kind, exit);
+  const done = (text, kind, exit, meta) => finishRun(text, kind, exit, meta);
   (async () => {
     try {
       if (lang === 'html') { updateHtmlPreview(); showRunOutput('HTML preview updated. Use the Preview tab to view it.', false); return done('Preview', 'ok', 0); }
@@ -2323,9 +2395,12 @@ function runCode() {
       if (compilerCapabilities[lang] && compilerCapabilities[lang].mode === 'compiler' && !compilerCapabilities[lang].configuredImage)
         throw new Error('The all-language compiler image is not configured on this deployment. Set SANDBOX_COMPILER_IMAGE first.');
       const data = await runRemote(lang === 'py' ? 'python' : lang, code, controller.signal);
-      showRunOutput((data.stdout || '') + (data.stderr ? `\n${data.stderr}` : ''), !!data.outputTruncated); parseCompilerDiagnostic(data.stderr || '');
-      done(data.exitCode === 0 ? 'Done' : 'Error', data.exitCode === 0 ? 'ok' : 'err', data.exitCode);
-    } catch (e) { if (e.name === 'AbortError') { showRunOutput('Run cancelled.', false); done('Cancelled', 'warn'); } else { showRunOutput(String(e.message || e), false); done('Error', 'err', 1); } }
+      const output = [];
+      if (data.stdout) output.push(data.stdout.replace(/\n$/, ''));
+      if (data.stderr) output.push(`[stderr]\n${data.stderr.replace(/\n$/, '')}`);
+      showRunOutput(output.join('\n') || '(no output)', !!data.outputTruncated); parseCompilerDiagnostic(data.stderr || '');
+      done(data.exitCode === 0 ? 'Done' : 'Error', data.exitCode === 0 ? 'ok' : 'err', data.exitCode, data);
+    } catch (e) { if (e.name === 'AbortError') { showRunOutput('Run cancelled.', false); done('Cancelled', 'warn'); } else { showRunOutput(String(e.message || e), false); done('Error', 'err', 1, e.requestId ? {requestId: e.requestId} : undefined); } }
   })();
 }
 function stopRun() { if (!activeRun) return; activeRun.controller.abort(); if (activeRun.worker) activeRun.worker.terminate(); showRunOutput('Run cancelled.', false); finishRun('Cancelled', 'warn'); }
@@ -2339,6 +2414,8 @@ async function loadCompilerCapabilities() {
 }
 $('stopBtn').onclick = stopRun;
 $('stdinBtn').onclick = () => $('stdinPanel').classList.toggle('on');
+$('copyOutputBtn').onclick = copyRunOutput;
+$('downloadOutputBtn').onclick = downloadRunOutput;
 $('lang').addEventListener('change', loadCompilerCapabilities);
 loadCompilerCapabilities();
 

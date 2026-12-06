@@ -1,17 +1,6 @@
 /**
- * MeetRoom - Spacious PowerShell-style Terminal (xterm.js)
- * Native terminal feel, large by default, never cramps the editor.
- *
- * Load xterm first:
- * <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
- * <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
- * <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
- *
- * Usage:
- *   const term = initNativeTerminal(document.getElementById('terminal-container'), {
- *     onCommand: async (cmd) => { ... return output; }
- *   });
- *   // Default height is generous (320px). Resize freely.
+ * MeetRoom native terminal backed by the bounded Sandbox runner.
+ * Each submitted command is isolated; filesystem state is not persisted.
  */
 
 export function initNativeTerminal(container, opts = {}) {
@@ -22,86 +11,106 @@ export function initNativeTerminal(container, opts = {}) {
 
   const term = new window.Terminal({
     cursorBlink: true,
-    fontFamily: 'Consolas, "Cascadia Code", "Courier New", monospace',
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     fontSize: 14,
     theme: {
-      background: '#012456', // classic PowerShell blue
+      background: '#012456',
       foreground: '#f0f0f0',
       cursor: '#ffffff',
-      selection: 'rgba(255,255,255,0.3)'
+      selection: 'rgba(255,255,255,.3)'
     },
     scrollback: 5000,
     convertEol: true
   });
-
-  const fitAddon = new window.FitAddon.FitAddon();
-  term.loadAddon(fitAddon);
+  const fitAddon = window.FitAddon && window.FitAddon.FitAddon ? new window.FitAddon.FitAddon() : null;
+  if (fitAddon) term.loadAddon(fitAddon);
   term.open(container);
-  fitAddon.fit();
+  if (fitAddon) fitAddon.fit();
 
-  // Make container spacious by default
   container.style.minHeight = '280px';
   container.style.height = opts.height || '340px';
   container.style.background = '#012456';
   container.style.borderRadius = '6px';
   container.style.overflow = 'hidden';
 
-  term.writeln('Windows PowerShell');
-  term.writeln('Copyright (C) Microsoft Corporation. All rights reserved.\n');
-  term.writeln('MeetRoom Sandbox Terminal — type commands (pip, npm, python, etc.)\n');
-  term.write('PS C:\\MeetRoom> ');
+  const prompt = 'meetroom$ ';
+  term.writeln('MeetRoom Sandbox Terminal');
+  term.writeln('One isolated command per request; network is disabled.\n');
+  term.write(prompt);
 
   let currentLine = '';
+  let running = false;
   const history = [];
-  let historyIndex = -1;
+  let historyIndex = 0;
+
+  const redraw = next => {
+    term.write(`\r\x1b[2K${prompt}${next}`);
+    currentLine = next;
+  };
+
+  async function submit() {
+    const cmd = currentLine.trim();
+    term.write('\r\n');
+    currentLine = '';
+    if (!cmd) {
+      term.write(prompt);
+      return;
+    }
+    history.push(cmd);
+    historyIndex = history.length;
+    running = true;
+    try {
+      const output = opts.onCommand ? await opts.onCommand(cmd) : '(No command handler wired yet)';
+      if (output) {
+        const text = String(output);
+        if (text.includes('\x1b')) term.write(text);
+        else term.writeln(text);
+      }
+    } catch (err) {
+      term.writeln(String(err));
+    } finally {
+      running = false;
+      term.write(prompt);
+    }
+  }
 
   term.onData(data => {
-    const code = data.charCodeAt(0);
-    if (code === 13) { // Enter
-      term.write('\r\n');
-      const cmd = currentLine.trim();
-      if (cmd) {
-        history.push(cmd);
-        historyIndex = history.length;
-        if (opts.onCommand) {
-          opts.onCommand(cmd).then(output => {
-            if (output) term.writeln(output);
-            term.write('PS C:\\MeetRoom> ');
-          }).catch(err => {
-            term.writeln(String(err));
-            term.write('PS C:\\MeetRoom> ');
-          });
-        } else {
-          term.writeln('(No command handler wired yet)');
-          term.write('PS C:\\MeetRoom> ');
-        }
-      } else {
-        term.write('PS C:\\MeetRoom> ');
-      }
+    if (data === '\r') {
+      if (!running) submit();
+    } else if (data === '\u0003') {
       currentLine = '';
-    } else if (code === 127) { // Backspace
-      if (currentLine.length > 0) {
+      term.write('^C\r\n' + prompt);
+    } else if (data === '\u007f') {
+      if (currentLine.length) {
         currentLine = currentLine.slice(0, -1);
         term.write('\b \b');
       }
-    } else if (code === 27) {
-      // Arrow keys (basic history)
-    } else if (code >= 32) {
+    } else if (data === '\u001b[A') {
+      if (history.length) {
+        historyIndex = Math.max(0, historyIndex - 1);
+        redraw(history[historyIndex] || '');
+      }
+    } else if (data === '\u001b[B') {
+      if (history.length) {
+        historyIndex = Math.min(history.length, historyIndex + 1);
+        redraw(history[historyIndex] || '');
+      }
+    } else if ([...data].every(ch => ch.charCodeAt(0) >= 32)) {
       currentLine += data;
       term.write(data);
     }
   });
 
-  const ro = new ResizeObserver(() => fitAddon.fit());
-  ro.observe(container);
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (fitAddon) fitAddon.fit(); }) : null;
+  if (ro) ro.observe(container);
 
   return {
     term,
-    write: (text) => term.write(text),
-    writeln: (text) => term.writeln(text),
+    write: text => term.write(text),
+    writeln: text => term.writeln(text),
     clear: () => term.clear(),
     destroy: () => {
-      ro.disconnect();
+      if (ro) ro.disconnect();
       term.dispose();
     }
   };

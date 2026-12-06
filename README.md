@@ -39,7 +39,9 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 
 The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. It is still an anonymous public execution service: configure the distributed Upstash limiter in production and monitor usage before enabling it for large audiences.
 
-The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses Pyodide, HTML uses the preview pane, and CSS/JSON/Markdown/plain text are editor-only formats. SQL, TypeScript, Go, Rust, Java, C++, and C use the Sandbox toolchain. Build and publish the included compiler image, then set `SANDBOX_COMPILER_IMAGE`; without that variable the editor deliberately marks compiler languages as unavailable instead of pretending the default Node image contains every compiler.
+The runner also accepts an optional bounded project manifest for multi-file runs: send `files` as a relative-path-to-source object (maximum 16 files and 256 KiB total) and `entrypoint` as one of those paths. Paths cannot be absolute, traverse parent directories, or contain backslashes. Go projects run all Go sources, Java compiles all Java sources, and C/C++ compile all matching sources; the single-file `{ language, code, stdin }` contract remains supported.
+
+The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses Pyodide, HTML uses a live sandboxed preview while you type, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL runs on the built-in Python Sandbox image; TypeScript, Go, Rust, Java, C++, and C use the published compiler image. TypeScript invokes the image's installed `ts-node` directly without a network-dependent `npx` lookup. The run panel shows exit code, total time, Sandbox startup/execution timing, a request ID for support, and offers copy/save output controls.
 
 The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR after changes to `sandbox/Dockerfile` land on `main`. After the first successful workflow run, make the GHCR package public so Vercel Sandbox can pull it, then set this Vercel production variable:
 
@@ -54,7 +56,7 @@ docker build -f sandbox/Dockerfile -t your-registry/meetroom-compiler:latest .
 docker push your-registry/meetroom-compiler:latest
 ```
 
-The `/api/sandbox-capabilities` endpoint drives the editor's compiler status chip and makes the deployment configuration visible without exposing secrets.
+The `/api/sandbox-capabilities` endpoint drives the editor's compiler status chip and makes the deployment configuration visible without exposing secrets. Sandbox failures return a request ID and normalized message; server logs retain only the request ID and provider error message, not submitted source code.
 
 ## How to Run / Deploy
 This project is optimized for Vercel.
