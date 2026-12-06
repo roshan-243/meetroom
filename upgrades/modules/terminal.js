@@ -1,7 +1,14 @@
 /**
  * MeetRoom native terminal backed by the bounded Sandbox runner.
- * Each submitted command is isolated; filesystem state is not persisted.
+ * Profiles change the prompt and familiar command aliases; execution remains
+ * isolated, stateless POSIX shell execution in the Sandbox.
  */
+
+const PROFILES = {
+  bash: { key: 'bash', label: 'Bash', prompt: 'meetroom@room:~$ ', welcome: 'MeetRoom Bash terminal' },
+  cmd: { key: 'cmd', label: 'Command Prompt', prompt: 'C:\\MeetRoom> ', welcome: 'MeetRoom Command Prompt' },
+  powershell: { key: 'powershell', label: 'PowerShell', prompt: 'PS C:\\MeetRoom> ', welcome: 'MeetRoom PowerShell' }
+};
 
 export function initNativeTerminal(container, opts = {}) {
   if (!window.Terminal) {
@@ -14,10 +21,10 @@ export function initNativeTerminal(container, opts = {}) {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     fontSize: 14,
     theme: {
-      background: '#012456',
-      foreground: '#f0f0f0',
+      background: '#0b0f14',
+      foreground: '#d7e0ea',
       cursor: '#ffffff',
-      selection: 'rgba(255,255,255,.3)'
+      selection: 'rgba(120,180,255,.3)'
     },
     scrollback: 5000,
     convertEol: true
@@ -29,38 +36,41 @@ export function initNativeTerminal(container, opts = {}) {
 
   container.style.minHeight = '280px';
   container.style.height = opts.height || '340px';
-  container.style.background = '#012456';
+  container.style.background = '#0b0f14';
   container.style.borderRadius = '6px';
   container.style.overflow = 'hidden';
 
-  const prompt = 'meetroom$ ';
-  term.writeln('MeetRoom Sandbox Terminal');
-  term.writeln('One isolated command per request; network is disabled.\n');
-  term.write(prompt);
-
+  let profile = PROFILES[opts.profile] || PROFILES.bash;
   let currentLine = '';
   let running = false;
   const history = [];
   let historyIndex = 0;
 
+  const prompt = () => profile.prompt;
+  const writePrompt = () => term.write(prompt());
   const redraw = next => {
-    term.write(`\r\x1b[2K${prompt}${next}`);
+    term.write(`\r\x1b[2K${prompt()}${next}`);
     currentLine = next;
   };
+
+  term.writeln(profile.welcome);
+  term.writeln('Each command runs in an isolated Sandbox; network is disabled and files are not persisted.');
+  term.writeln('Use the profile selector above to switch prompt styles.');
+  term.write(prompt());
 
   async function submit() {
     const cmd = currentLine.trim();
     term.write('\r\n');
     currentLine = '';
     if (!cmd) {
-      term.write(prompt);
+      writePrompt();
       return;
     }
     history.push(cmd);
     historyIndex = history.length;
     running = true;
     try {
-      const output = opts.onCommand ? await opts.onCommand(cmd) : '(No command handler wired yet)';
+      const output = opts.onCommand ? await opts.onCommand(cmd, profile.key) : '(No command handler wired yet)';
       if (output) {
         const text = String(output);
         if (text.includes('\x1b')) term.write(text);
@@ -70,7 +80,7 @@ export function initNativeTerminal(container, opts = {}) {
       term.writeln(String(err));
     } finally {
       running = false;
-      term.write(prompt);
+      writePrompt();
     }
   }
 
@@ -79,7 +89,7 @@ export function initNativeTerminal(container, opts = {}) {
       if (!running) submit();
     } else if (data === '\u0003') {
       currentLine = '';
-      term.write('^C\r\n' + prompt);
+      term.write('^C\r\n' + prompt());
     } else if (data === '\u007f') {
       if (currentLine.length) {
         currentLine = currentLine.slice(0, -1);
@@ -109,6 +119,12 @@ export function initNativeTerminal(container, opts = {}) {
     write: text => term.write(text),
     writeln: text => term.writeln(text),
     clear: () => term.clear(),
+    clearScreen: () => { term.clear(); term.write(prompt()); },
+    setProfile: key => {
+      profile = PROFILES[key] || PROFILES.bash;
+      redraw(currentLine);
+    },
+    getProfile: () => profile.key,
     destroy: () => {
       if (ro) ro.disconnect();
       term.dispose();

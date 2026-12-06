@@ -153,6 +153,13 @@ input[type=range]{padding:0}
 #runSummary b{color:var(--tx)}
 #runMeta{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalNote{padding:5px 10px;border-top:1px solid #17457d;background:#012456;color:#b7d5ff;font-size:.74rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#terminalToolbar{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--bd);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#terminalToolbar label{color:var(--mut);white-space:nowrap}
+#terminalToolbar select{width:auto;min-width:150px;padding:5px 8px;border-radius:6px;font:inherit}
+#terminalToolbar button{padding:5px 9px;border-radius:6px;font:inherit}
+#terminalToolbar .terminalCwd{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#terminalToolbar .terminalCwd strong{color:var(--tx);font-weight:500}
+#terminalToolbar .terminalSpacer{flex:1}
 #previewPane iframe{display:block;min-height:280px}
 #outputPanel{scrollbar-width:thin}
 #monacoBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.9rem}
@@ -435,7 +442,14 @@ input[type=range]{padding:0}
           </div>
           <!-- Smaller console -->
           <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
-          <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#012456;flex-direction:column"><div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Each command runs in an isolated Sandbox with network disabled. The shell session is stateless between commands.</div></div>
+          <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#0b0f14;flex-direction:column">
+            <div id="terminalToolbar" role="toolbar" aria-label="Terminal profile controls">
+              <label for="terminalMode">Profile</label>
+              <select id="terminalMode" aria-label="Terminal prompt profile"><option value="bash">Bash</option><option value="cmd">Command Prompt style</option><option value="powershell">PowerShell style</option></select>
+              <span class="terminalSpacer"></span><span class="terminalCwd">Sandbox <strong>C:\\MeetRoom</strong></span><button id="terminalClear" class="sm" type="button">Clear</button>
+            </div>
+            <div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Prompt profiles change the terminal look and familiar aliases. Commands still run as isolated POSIX shell requests with no persistent files or network.</div>
+          </div>
         </div>
         <div id="codeStatusBar">
           <div class="statusGroup"><span class="statusLive"><i></i>Live sync</span><span id="codeStatus" class="statusItem">Shared code</span></div>
@@ -2366,11 +2380,27 @@ function updateHtmlPreview() {
   iframe.srcdoc = code;
 }
 let nativeTerminal = null;
-async function executeTerminalCommand(command) {
+function normalizeTerminalCommand(command, profile) {
+  const raw = String(command || '').trim();
+  const lower = raw.toLowerCase();
+  if (lower === 'cls' || lower === 'clear' || lower === 'clear-host') return 'clear';
+  if (profile === 'cmd') {
+    if (lower === 'dir') return 'ls -la';
+    if (lower.startsWith('type ')) return 'cat ' + raw.slice(5);
+  }
+  if (profile === 'powershell') {
+    if (lower === 'get-childitem' || lower === 'gci' || lower === 'ls') return 'ls -la';
+    if (lower === 'get-location') return 'pwd';
+    if (lower.startsWith('get-content ')) return 'cat ' + raw.slice(12);
+  }
+  return raw;
+}
+async function executeTerminalCommand(command, profile = 'bash') {
   const cmd = String(command || '').trim();
   if (!cmd) return '';
-  if (cmd === 'clear' || cmd === 'cls') return '\u001b[2J\u001b[H';
-  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: cmd})});
+  const normalized = normalizeTerminalCommand(cmd, profile);
+  if (normalized === 'clear') return '\u001b[2J\u001b[H';
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: normalized})});
   const data = await res.json().catch(() => ({}));
   const requestId = data.requestId || res.headers.get('x-request-id') || 'unknown-request';
   if (!res.ok) return `[error ${res.status}] ${data.error || 'Terminal request failed'}\nrequest: ${requestId}`;
@@ -2390,7 +2420,11 @@ function initMeetroomTerminal() {
     container.style.padding = '12px'; container.style.color = '#ffb4b7';
     return null;
   }
-  nativeTerminal = initNativeTerminal(container, {height: '360px', onCommand: executeTerminalCommand});
+  const mode = $('terminalMode');
+  nativeTerminal = initNativeTerminal(container, {height: '360px', profile: mode ? mode.value : 'bash', onCommand: executeTerminalCommand});
+  if (mode) mode.onchange = () => nativeTerminal && nativeTerminal.setProfile(mode.value);
+  const clear = $('terminalClear');
+  if (clear) clear.onclick = () => nativeTerminal && nativeTerminal.clearScreen();
   return nativeTerminal;
 }
 
