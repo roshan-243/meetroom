@@ -7,6 +7,13 @@ import { Sandbox } from '@vercel/sandbox';
 import { hit, ipOf } from '../lib/ratelimit.js';
 import sandboxConfig from '../lib/sandbox.js';
 
+// Sandbox creation can take several seconds on a cold start. Keep the wrapper
+// alive long enough to return the runner's structured result instead of letting
+// the platform terminate the invocation first. The sandbox itself remains
+// bounded by its 30-second timeout and the script's 10-second process limit.
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
 const PER_IP_PER_HOUR = Number(process.env.SANDBOX_PER_IP_PER_HOUR) || 10;
 const GLOBAL_PER_HOUR = Number(process.env.SANDBOX_GLOBAL_PER_HOUR) || 500;
 const MAX_BODY_BYTES = 320 * 1024;
