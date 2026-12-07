@@ -113,6 +113,6 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error('sandbox-run failed', { requestId, error: error?.message || String(error) });
-    return fail(500, 'Code execution failed. Please try again.');
+    return fail(503, 'Sandbox execution is unavailable. Check Vercel Sandbox authentication and image configuration.');
   }
 }
