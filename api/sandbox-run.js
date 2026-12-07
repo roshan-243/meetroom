@@ -3,7 +3,6 @@
  * Prefers free self-hosted Judge0 if JUDGE0_URL is set.
  * Falls back to Vercel Sandbox.
  */
-import { Sandbox } from '@vercel/sandbox';
 import { hit, ipOf } from '../lib/ratelimit.js';
 import sandboxConfig from '../lib/sandbox.js';
 
@@ -48,6 +47,10 @@ async function runWithVercel(checked) {
   let sandbox;
   const createStartedAt = performance.now();
   try {
+    // Load the SDK only when the Vercel runner is actually selected. This keeps
+    // validation, rate limiting, and structured error handling available even
+    // if a deployment has an incompatible Sandbox SDK/runtime combination.
+    const { Sandbox } = await import('@vercel/sandbox');
     sandbox = await Sandbox.create({ timeout: 30_000, image: checked.plan.image, persistent: false, networkPolicy: 'deny-all', resources: { vcpus: 1 } });
     const sandboxCreateMs = Math.round(performance.now() - createStartedAt);
     await sandbox.writeFiles([
