@@ -16,7 +16,9 @@ export const maxDuration = 60;
 const PER_IP_PER_HOUR = Number(process.env.SANDBOX_PER_IP_PER_HOUR) || 10;
 const GLOBAL_PER_HOUR = Number(process.env.SANDBOX_GLOBAL_PER_HOUR) || 500;
 const MAX_BODY_BYTES = 320 * 1024;
-const JUDGE0_URL = process.env.JUDGE0_URL;
+// Judge0 CE is the default fallback for mapped languages. Deployments can
+// override it with a private/self-hosted endpoint through JUDGE0_URL.
+const JUDGE0_URL = process.env.JUDGE0_URL || 'https://ce.judge0.com';
 const JUDGE0_TOKEN = process.env.JUDGE0_TOKEN || '';
 
 const json = (res, status, body) => res.status(status).json(body);

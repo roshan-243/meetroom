@@ -33,7 +33,9 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (strongly recommended for distributed rate limits)
 - `SANDBOX_PER_IP_PER_HOUR` (optional, default `10`)
 - `SANDBOX_GLOBAL_PER_HOUR` (optional, default `500`)
-- `SANDBOX_COMPILER_IMAGE` (recommended for Go, Rust, Java, C, C++, and TypeScript; point this at an image built from `sandbox/Dockerfile`)
+- `JUDGE0_URL` (optional, defaults to the public Judge0 CE endpoint; use a private/self-hosted endpoint for private source code)
+- `JUDGE0_TOKEN` (optional, for Judge0 installations that require authentication)
+- `SANDBOX_COMPILER_IMAGE` (optional for Go, Rust, Java, C, C++, and TypeScript; must be a Vercel Container Registry image such as `vcr.vercel.com/team/project/compiler:latest`)
 
 ## Code runner safety
 
@@ -41,12 +43,12 @@ The code runner rejects unsupported languages, limits source code to 64 KiB and 
 
 The runner also accepts an optional bounded project manifest for multi-file runs: send `files` as a relative-path-to-source object (maximum 16 files and 256 KiB total) and `entrypoint` as one of those paths. Paths cannot be absolute, traverse parent directories, or contain backslashes. Go projects run all Go sources, Java compiles all Java sources, and C/C++ compile all matching sources; the single-file `{ language, code, stdin }` contract remains supported.
 
-The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses Pyodide, HTML uses a live sandboxed preview while you type, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL runs on the built-in Python Sandbox image; TypeScript, Go, Rust, Java, C++, and C use the published compiler image. TypeScript invokes the image's installed `ts-node` directly without a network-dependent `npx` lookup. The run panel shows exit code, total time, Sandbox startup/execution timing, a request ID for support, and offers copy/save output controls.
+The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses the bounded Judge0 fallback, HTML uses a live sandboxed preview while you type and can open in a separate live browser tab, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL, TypeScript, Go, Rust, Java, C++, and C use Judge0 by default, or the configured Vercel Sandbox compiler image when a valid VCR image is supplied. The run panel shows exit code, total time, provider timing, a request ID for support, and offers copy/save output controls.
 
-The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR after changes to `sandbox/Dockerfile` land on `main`. After the first successful workflow run, make the GHCR package public so Vercel Sandbox can pull it, then set this Vercel production variable:
+The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR for external consumers. GHCR images cannot be passed directly as the `image` value to `@vercel/sandbox`; Vercel Sandbox resolves images through Vercel Container Registry. For a custom Vercel Sandbox compiler image, publish it to VCR and set this Vercel production variable:
 
 ```bash
-SANDBOX_COMPILER_IMAGE=ghcr.io/roshan-243/meetroom-compiler:latest
+SANDBOX_COMPILER_IMAGE=vcr.vercel.com/your-team/your-project/meetroom-compiler:latest
 ```
 
 For a manual build or a different registry, use the equivalent commands:

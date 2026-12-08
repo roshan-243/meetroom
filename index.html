@@ -437,8 +437,11 @@ input[type=range]{padding:0}
             <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
           </div>
           <!-- Preview pane (HTML only) -->
-          <div id="previewPane" style="flex:1;min-height:0;display:none;background:#fff">
-            <iframe id="htmlPreview" title="Live HTML preview" style="width:100%;height:100%;border:0" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+          <div id="previewPane" style="flex:1;min-height:0;display:none;background:#fff;flex-direction:column">
+            <div id="previewToolbar" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid var(--bd);background:var(--panel2);color:var(--mut);font-size:.78rem">
+              <strong style="color:var(--tx)">Live HTML</strong><span>Updates as you edit</span><span style="flex:1"></span><button id="openLivePreview" class="sm" type="button" title="Open the live HTML site in a new browser tab">Open live tab</button>
+            </div>
+            <iframe id="htmlPreview" title="Live HTML preview" style="width:100%;height:100%;border:0;flex:1" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
           </div>
           <!-- Smaller console -->
           <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
@@ -2372,7 +2375,7 @@ function showCodeSub(sub) {
   const runSummary = document.getElementById('runSummary');
   const terminalPane = document.getElementById('terminalPane');
   if (editorArea) editorArea.style.display = sub === 'code' ? 'flex' : 'none';
-  if (previewPane) previewPane.style.display = sub === 'preview' ? 'block' : 'none';
+  if (previewPane) previewPane.style.display = sub === 'preview' ? 'flex' : 'none';
   if (outputPanel) outputPanel.style.display = sub === 'console' ? 'block' : 'none';
   if (runSummary) runSummary.style.display = sub === 'console' ? 'flex' : 'none';
   if (terminalPane) terminalPane.style.display = sub === 'terminal' ? 'flex' : 'none';
@@ -2387,6 +2390,22 @@ document.addEventListener('click', e => {
 });
 
 let previewTimer = null;
+let livePreviewWindow = null;
+function renderLivePreviewWindow(code) {
+  if (!livePreviewWindow || livePreviewWindow.closed) return;
+  livePreviewWindow.document.open();
+  livePreviewWindow.document.write(code || '<!doctype html><title>MeetRoom live preview</title>');
+  livePreviewWindow.document.close();
+  try { livePreviewWindow.document.title = 'MeetRoom · Live HTML preview'; } catch (e) { /* cross-window timing */ }
+}
+function openLivePreviewTab() {
+  if (($('lang') && $('lang').value) !== 'html') return toast('Select HTML to open a live preview.');
+  const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
+  livePreviewWindow = window.open('', 'meetroom-live-preview');
+  if (!livePreviewWindow) return toast('The browser blocked the live tab. Allow pop-ups for MeetRoom and try again.');
+  renderLivePreviewWindow(code);
+  toast('Live HTML preview opened in a new tab. Keep it open while you edit.');
+}
 function scheduleHtmlPreview() {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(() => { if (($('lang') && $('lang').value) === 'html') updateHtmlPreview(); }, 180);
@@ -2400,7 +2419,9 @@ function updateHtmlPreview() {
   if (!iframe) return;
   const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
   iframe.srcdoc = code;
+  renderLivePreviewWindow(code);
 }
+document.getElementById('openLivePreview')?.addEventListener('click', openLivePreviewTab);
 let nativeTerminal = null;
 function normalizeTerminalCommand(command, profile) {
   const raw = String(command || '').trim();
