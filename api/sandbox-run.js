@@ -26,18 +26,81 @@ const makeRequestId = () => (typeof globalThis.crypto?.randomUUID === 'function'
   ? globalThis.crypto.randomUUID()
   : `run-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function zipProjectFiles(files) {
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = Buffer.from(file.path, 'utf8');
+    const data = Buffer.from(file.content, 'utf8');
+    const crc = crc32(data);
+    const header = Buffer.alloc(30 + name.length);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4); header.writeUInt16LE(0x800, 6); header.writeUInt16LE(0, 8);
+    header.writeUInt16LE(dosTime, 10); header.writeUInt16LE(dosDate, 12);
+    header.writeUInt32LE(crc, 14); header.writeUInt32LE(data.length, 18); header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(name.length, 26); header.writeUInt16LE(0, 28); name.copy(header, 30);
+    local.push(header, data);
+    const entry = Buffer.alloc(46 + name.length);
+    entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt16LE(20, 4); entry.writeUInt16LE(20, 6);
+    entry.writeUInt16LE(0x800, 8); entry.writeUInt16LE(0, 10); entry.writeUInt16LE(dosTime, 12); entry.writeUInt16LE(dosDate, 14);
+    entry.writeUInt32LE(crc, 16); entry.writeUInt32LE(data.length, 20); entry.writeUInt32LE(data.length, 24);
+    entry.writeUInt16LE(name.length, 28); entry.writeUInt16LE(0, 30); entry.writeUInt16LE(0, 32); entry.writeUInt16LE(0, 34);
+    entry.writeUInt16LE(0, 36); entry.writeUInt32LE(0, 38); entry.writeUInt32LE(offset, 42); name.copy(entry, 46);
+    central.push(entry);
+    offset += header.length + data.length;
+  }
+  const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(0, 4); end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(centralSize, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, ...central, end]).toString('base64');
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 async function runWithJudge0(checked) {
   const langId = sandboxConfig.JUDGE0_LANG_IDS[checked.language];
   if (!langId) throw new Error('Language not mapped for Judge0');
   const mainFile = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
   const headers = { 'Content-Type': 'application/json' };
   if (JUDGE0_TOKEN) headers['X-Auth-Token'] = JUDGE0_TOKEN;
-  const response = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true }),
-  });
-  if (!response.ok) throw new Error(`Judge0 error ${response.status}: ${await response.text()}`);
+  const payload = { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
+  const extraFiles = checked.files.filter(file => file.path !== mainFile.path);
+  if (extraFiles.length) payload.additional_files = zipProjectFiles(extraFiles);
+  let response;
+  let lastError;
+  let responseBody = '';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`, { method: 'POST', headers, body: JSON.stringify(payload) });
+      if (response.ok || (response.status < 500 && response.status !== 429)) break;
+      responseBody = await response.text();
+      lastError = new Error(`Judge0 error ${response.status}: ${responseBody}`);
+    } catch (error) { lastError = error; }
+    if (attempt === 0) await sleep(250);
+  }
+  if (!response) throw lastError || new Error('Judge0 request failed');
+  if (!response.ok) throw new Error(`Judge0 error ${response.status}: ${responseBody}`);
   const data = await response.json();
   const stdout = sandboxConfig.clipOutput(data.stdout || '');
   const stderr = sandboxConfig.clipOutput((data.stderr || '') + (data.compile_output || ''));

@@ -2358,7 +2358,7 @@ $('modal').onclick = e => { if (e.target === $('modal')) closeSettings(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 $('themeBtn').onclick = () => { const o = ['same', 'midnight', 'daylight', 'sunset']; S.mtheme = o[(o.indexOf(S.mtheme) + 1) % o.length]; saveS(); applySettings(); renderThemePickers(); toast('Meeting theme: ' + (S.mtheme === 'same' ? 'same as interface' : THEMES[S.mtheme].name)); };
 
-window.addEventListener('beforeunload', () => { try { peer && peer.disconnect(); } catch (e) {} });
+window.addEventListener('beforeunload', () => { try { peer && peer.disconnect(); } catch (e) {} try { if (livePreviewUrl) URL.revokeObjectURL(livePreviewUrl); } catch (e) {} });
 
 
 
@@ -2391,12 +2391,14 @@ document.addEventListener('click', e => {
 
 let previewTimer = null;
 let livePreviewWindow = null;
+let livePreviewUrl = null;
 function renderLivePreviewWindow(code) {
   if (!livePreviewWindow || livePreviewWindow.closed) return;
-  livePreviewWindow.document.open();
-  livePreviewWindow.document.write(code || '<!doctype html><title>MeetRoom live preview</title>');
-  livePreviewWindow.document.close();
-  try { livePreviewWindow.document.title = 'MeetRoom · Live HTML preview'; } catch (e) { /* cross-window timing */ }
+  const nextUrl = URL.createObjectURL(new Blob([code || '<!doctype html><title>MeetRoom live preview</title>'], {type: 'text/html;charset=utf-8'}));
+  livePreviewWindow.location.replace(nextUrl);
+  const oldUrl = livePreviewUrl;
+  livePreviewUrl = nextUrl;
+  if (oldUrl) setTimeout(() => URL.revokeObjectURL(oldUrl), 1500);
 }
 function openLivePreviewTab() {
   if (($('lang') && $('lang').value) !== 'html') return toast('Select HTML to open a live preview.');
