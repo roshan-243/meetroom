@@ -20,6 +20,7 @@ const MAX_BODY_BYTES = 320 * 1024;
 // override it with a private/self-hosted endpoint through JUDGE0_URL.
 const JUDGE0_URL = process.env.JUDGE0_URL || 'https://ce.judge0.com';
 const JUDGE0_TOKEN = process.env.JUDGE0_TOKEN || '';
+const IS_PUBLIC_JUDGE0 = JUDGE0_URL === 'https://ce.judge0.com';
 
 const json = (res, status, body) => res.status(status).json(body);
 const makeRequestId = () => (typeof globalThis.crypto?.randomUUID === 'function'
@@ -172,6 +173,10 @@ async function runWithJudge0(checked) {
   if (!langId) throw new Error('Language not mapped for Judge0');
   const mainFile = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
   const isMultiFile = checked.files.length > 1;
+  const compatibility = isMultiFile ? compatibilitySource(checked) : null;
+  if (IS_PUBLIC_JUDGE0 && compatibility) {
+    return requestJudge0(checked, { source_code: compatibility, language_id: langId, stdin: checked.stdin || '', wait: true });
+  }
   const nativePayload = isMultiFile
     ? { language_id: 89, stdin: checked.stdin || '', additional_files: judge0ProjectArchive(checked), wait: true }
     : { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
@@ -180,9 +185,8 @@ async function runWithJudge0(checked) {
   try {
     return await requestJudge0(checked, nativePayload);
   } catch (error) {
-    const source = isMultiFile ? compatibilitySource(checked) : null;
-    if (!source || ![400, 403, 404, 405, 422].includes(error.status)) throw error;
-    return requestJudge0(checked, { source_code: source, language_id: langId, stdin: checked.stdin || '', wait: true });
+    if (!compatibility || ![400, 403, 404, 405, 422].includes(error.status)) throw error;
+    return requestJudge0(checked, { source_code: compatibility, language_id: langId, stdin: checked.stdin || '', wait: true });
   }
 }
 
