@@ -2435,6 +2435,7 @@ function normalizeTerminalCommand(command, profile) {
     if (lower === 'get-childitem' || lower === 'gci' || lower === 'ls') return 'ls -la';
     if (lower === 'get-location') return 'pwd';
     if (lower.startsWith('get-content ')) return 'cat ' + raw.slice(12);
+    if (lower.startsWith('write-output ')) return 'printf \'%s\\n\' ' + raw.slice(13);
   }
   return raw;
 }
