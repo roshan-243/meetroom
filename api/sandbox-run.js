@@ -65,7 +65,7 @@ function zipProjectFiles(files) {
     entry.writeUInt16LE(0x800, 8); entry.writeUInt16LE(0, 10); entry.writeUInt16LE(dosTime, 12); entry.writeUInt16LE(dosDate, 14);
     entry.writeUInt32LE(crc, 16); entry.writeUInt32LE(data.length, 20); entry.writeUInt32LE(data.length, 24);
     entry.writeUInt16LE(name.length, 28); entry.writeUInt16LE(0, 30); entry.writeUInt16LE(0, 32); entry.writeUInt16LE(0, 34);
-    entry.writeUInt16LE(0, 36); entry.writeUInt32LE(0, 38); entry.writeUInt32LE(offset, 42); name.copy(entry, 46);
+    entry.writeUInt16LE(0, 36); entry.writeUInt32LE((file.executable ? 0o100755 : 0o100644) << 16, 38); entry.writeUInt32LE(offset, 42); name.copy(entry, 46);
     central.push(entry);
     offset += header.length + data.length;
   }
@@ -76,6 +76,49 @@ function zipProjectFiles(files) {
   return Buffer.concat([...local, ...central, end]).toString('base64');
 }
 
+const shQuote = value => `'${String(value).replace(/'/g, "'\\''")}'`;
+
+function judge0ProjectArchive(checked) {
+  const language = checked.plan.language;
+  const sourceFiles = checked.files.filter(file => /\.(c|cc|cpp|cxx|go|java|rs|ts|tsx)$/.test(file.path));
+  const names = sourceFiles.map(file => shQuote(file.path)).join(' ');
+  const entry = shQuote(checked.entrypoint);
+  const base = checked.entrypoint.split('/').pop().replace(/\.[^.]+$/, '');
+  let compile = '';
+  let run = '';
+  if (language === 'cpp') {
+    compile = `#!/bin/sh\ng++ ${names} -O2 -o meetroom-main\n`;
+    run = '#!/bin/sh\nexec ./meetroom-main\n';
+  } else if (language === 'c') {
+    compile = `#!/bin/sh\ngcc ${names} -O2 -o meetroom-main\n`;
+    run = '#!/bin/sh\nexec ./meetroom-main\n';
+  } else if (language === 'rust') {
+    compile = `#!/bin/sh\nrustc ${entry} -O -o meetroom-main\n`;
+    run = '#!/bin/sh\nexec ./meetroom-main\n';
+  } else if (language === 'go') {
+    compile = `#!/bin/sh\ngo build -o meetroom-main ${names}\n`;
+    run = '#!/bin/sh\nexec ./meetroom-main\n';
+  } else if (language === 'java') {
+    compile = `#!/bin/sh\njavac ${names}\n`;
+    run = `#!/bin/sh\nexec java ${shQuote(base)}\n`;
+  } else if (language === 'typescript') {
+    run = `#!/bin/sh\nexec ts-node --transpile-only ${entry}\n`;
+  } else if (language === 'javascript') {
+    run = `#!/bin/sh\nexec node ${entry}\n`;
+  } else if (language === 'python') {
+    run = `#!/bin/sh\nexec python3 ${entry}\n`;
+  } else if (language === 'shell' && checked.language === 'bash') {
+    run = `#!/bin/sh\nexec bash ${entry}\n`;
+  } else {
+    run = `#!/bin/sh\nexec sh ${entry}\n`;
+  }
+  return zipProjectFiles([
+    ...checked.files,
+    ...(compile ? [{ path: 'compile', content: compile, executable: true }] : []),
+    { path: 'run', content: run, executable: true },
+  ]);
+}
+
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function runWithJudge0(checked) {
@@ -84,9 +127,12 @@ async function runWithJudge0(checked) {
   const mainFile = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
   const headers = { 'Content-Type': 'application/json' };
   if (JUDGE0_TOKEN) headers['X-Auth-Token'] = JUDGE0_TOKEN;
-  const payload = { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
+  const isMultiFile = checked.files.length > 1;
+  const payload = isMultiFile
+    ? { language_id: 89, stdin: checked.stdin || '', additional_files: judge0ProjectArchive(checked), wait: true }
+    : { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
   const extraFiles = checked.files.filter(file => file.path !== mainFile.path);
-  if (extraFiles.length) payload.additional_files = zipProjectFiles(extraFiles);
+  if (!isMultiFile && extraFiles.length) payload.additional_files = zipProjectFiles(extraFiles);
   let response;
   let lastError;
   let responseBody = '';
