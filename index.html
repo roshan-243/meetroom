@@ -2557,7 +2557,7 @@ function runCode() {
       }
       const browserOnly = {css: 'CSS has no executable runtime; use Format.', json: 'JSON is data, not an executable program.', md: 'Markdown is previewable but not executable.', txt: 'Plain text is not executable.'};
       if (browserOnly[lang]) { showRunOutput(browserOnly[lang], false); return done('Not executable', 'warn'); }
-      if (compilerCapabilities[lang] && compilerCapabilities[lang].mode === 'compiler' && !compilerCapabilities[lang].configuredImage)
+      if (compilerCapabilities[lang] && compilerCapabilities[lang].mode === 'compiler' && !compilerCapabilities[lang].configuredImage && !compilerCapabilities[lang].judge0)
         throw new Error('The compiler image is not a supported Vercel Sandbox image. Use a vercel/sandbox/* or vcr.vercel.com/* image.');
       const data = await runRemote(lang === 'py' ? 'python' : lang, code, controller.signal);
       const output = [];
@@ -2574,8 +2574,8 @@ async function loadCompilerCapabilities() {
   const lang = $('lang').value, cap = compilerCapabilities[lang], chip = $('runCapability');
   if (!chip) return;
   if (!cap) { chip.textContent = 'Browser tool'; chip.className = ''; return; }
-  chip.textContent = cap.mode === 'compiler' && !cap.configuredImage ? 'Compiler image needed' : (cap.mode === 'compiler' ? `Compiler: ${cap.compiler}` : 'Sandbox runtime');
-  chip.className = cap.mode === 'compiler' && !cap.configuredImage ? 'warn' : 'ready';
+  chip.textContent = cap.mode === 'compiler' && !cap.configuredImage && cap.judge0 ? 'Compiler: Judge0 fallback' : (cap.mode === 'compiler' && !cap.configuredImage ? 'Compiler image needed' : (cap.mode === 'compiler' ? `Compiler: ${cap.compiler}` : 'Sandbox runtime'));
+  chip.className = cap.mode === 'compiler' && !cap.configuredImage && !cap.judge0 ? 'warn' : 'ready';
 }
 $('stopBtn').onclick = stopRun;
 $('stdinBtn').onclick = () => $('stdinPanel').classList.toggle('on');
