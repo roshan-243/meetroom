@@ -121,18 +121,9 @@ function judge0ProjectArchive(checked) {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function runWithJudge0(checked) {
-  const langId = sandboxConfig.JUDGE0_LANG_IDS[checked.language];
-  if (!langId) throw new Error('Language not mapped for Judge0');
-  const mainFile = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
+async function requestJudge0(checked, payload) {
   const headers = { 'Content-Type': 'application/json' };
   if (JUDGE0_TOKEN) headers['X-Auth-Token'] = JUDGE0_TOKEN;
-  const isMultiFile = checked.files.length > 1;
-  const payload = isMultiFile
-    ? { language_id: 89, stdin: checked.stdin || '', additional_files: judge0ProjectArchive(checked), wait: true }
-    : { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
-  const extraFiles = checked.files.filter(file => file.path !== mainFile.path);
-  if (!isMultiFile && extraFiles.length) payload.additional_files = zipProjectFiles(extraFiles);
   let response;
   let lastError;
   let responseBody = '';
@@ -146,12 +137,53 @@ async function runWithJudge0(checked) {
     if (attempt === 0) await sleep(250);
   }
   if (!response) throw lastError || new Error('Judge0 request failed');
-  if (!response.ok) throw new Error(`Judge0 error ${response.status}: ${responseBody}`);
+  if (!response.ok) {
+    const error = new Error(`Judge0 error ${response.status}: ${responseBody}`);
+    error.status = response.status;
+    throw error;
+  }
   const data = await response.json();
   const stdout = sandboxConfig.clipOutput(data.stdout || '');
   const stderr = sandboxConfig.clipOutput((data.stderr || '') + (data.compile_output || ''));
   const exitCode = data.status?.id === 3 ? 0 : (data.exit_code || 1);
   return { stdout: stdout.value, stderr: stderr.value, exitCode, outputTruncated: stdout.truncated || stderr.truncated, language: checked.language, runner: 'judge0' };
+}
+
+function compatibilitySource(checked) {
+  const main = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
+  const extras = checked.files.filter(file => file.path !== main.path);
+  const language = checked.plan.language;
+  if (language === 'python') {
+    const modules = extras.filter(file => file.path.endsWith('.py'));
+    let source = main.content;
+    for (const module of modules) {
+      const moduleName = module.path.replace(/^.*\//, '').replace(/\.py$/, '');
+      const importPattern = new RegExp(`^\\s*(?:from\\s+${moduleName}\\s+import\\s+[^\\n]+|import\\s+${moduleName}(?:\\s+as\\s+\\w+)?)\\s*$`, 'gm');
+      source = source.replace(importPattern, '');
+    }
+    return modules.map(file => file.content).join('\n') + '\n' + source;
+  }
+  if (language === 'cpp' || language === 'c') return [main, ...extras.filter(file => /\.(c|cc|cpp|cxx)$/.test(file.path))].map(file => file.content).join('\n');
+  return null;
+}
+
+async function runWithJudge0(checked) {
+  const langId = sandboxConfig.JUDGE0_LANG_IDS[checked.language];
+  if (!langId) throw new Error('Language not mapped for Judge0');
+  const mainFile = checked.files.find(file => file.path === checked.entrypoint) || checked.files[0];
+  const isMultiFile = checked.files.length > 1;
+  const nativePayload = isMultiFile
+    ? { language_id: 89, stdin: checked.stdin || '', additional_files: judge0ProjectArchive(checked), wait: true }
+    : { source_code: mainFile.content, language_id: langId, stdin: checked.stdin || '', wait: true };
+  const extraFiles = checked.files.filter(file => file.path !== mainFile.path);
+  if (!isMultiFile && extraFiles.length) nativePayload.additional_files = zipProjectFiles(extraFiles);
+  try {
+    return await requestJudge0(checked, nativePayload);
+  } catch (error) {
+    const source = isMultiFile ? compatibilitySource(checked) : null;
+    if (!source || ![400, 403, 404, 405, 422].includes(error.status)) throw error;
+    return requestJudge0(checked, { source_code: source, language_id: langId, stdin: checked.stdin || '', wait: true });
+  }
 }
 
 async function runWithVercel(checked) {
