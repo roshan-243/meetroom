@@ -81,6 +81,7 @@ export function initNativeTerminal(container, opts = {}) {
   let profile = PROFILES[opts.profile] || PROFILES.bash;
   let currentLine = '';
   let running = false;
+  let activeAbort = null;
   const history = [];
   let historyIndex = 0;
   let completionState = null;
@@ -122,8 +123,9 @@ export function initNativeTerminal(container, opts = {}) {
     historyIndex = history.length;
     completionState = null;
     running = true;
+    activeAbort = new AbortController();
     try {
-      const output = opts.onCommand ? await opts.onCommand(cmd, profile.key) : '(No command handler wired yet)';
+      const output = opts.onCommand ? await opts.onCommand(cmd, profile.key, activeAbort.signal) : '(No command handler wired yet)';
       if (output) {
         const text = String(output);
         if (text.includes('\x1b')) term.write(text);
@@ -133,6 +135,7 @@ export function initNativeTerminal(container, opts = {}) {
       term.writeln(String(err));
     } finally {
       running = false;
+      activeAbort = null;
       writePrompt();
     }
   }
@@ -141,8 +144,13 @@ export function initNativeTerminal(container, opts = {}) {
     if (data === '\r') {
       if (!running) submit();
     } else if (data === '\u0003') {
+      const wasRunning = running && activeAbort;
+      if (wasRunning) {
+        activeAbort.abort();
+        if (typeof opts.onInterrupt === 'function') opts.onInterrupt();
+      }
       currentLine = '';
-      term.write('^C\r\n' + prompt());
+      term.write('^C\r\n' + (wasRunning ? '' : prompt()));
     } else if (data === '\u007f') {
       if (currentLine.length) {
         currentLine = currentLine.slice(0, -1);
@@ -182,6 +190,13 @@ export function initNativeTerminal(container, opts = {}) {
       completionState = null;
       redraw(currentLine);
     },
+    interrupt: () => {
+      if (!activeAbort) return false;
+      activeAbort.abort();
+      if (typeof opts.onInterrupt === 'function') opts.onInterrupt();
+      return true;
+    },
+    isRunning: () => running,
     getProfile: () => profile.key,
     destroy: () => {
       if (ro) ro.disconnect();

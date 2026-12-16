@@ -449,7 +449,7 @@ input[type=range]{padding:0}
             <div id="terminalToolbar" role="toolbar" aria-label="Terminal profile controls">
               <label for="terminalMode">Profile</label>
               <select id="terminalMode" aria-label="Terminal prompt profile"><option value="bash">Bash</option><option value="cmd">Command Prompt style</option><option value="powershell">PowerShell style</option></select>
-              <span class="terminalSpacer"></span><span class="terminalCwd">Sandbox <strong>C:\\MeetRoom</strong></span><button id="terminalClear" class="sm" type="button">Clear</button>
+              <span class="terminalSpacer"></span><span class="terminalCwd">Sandbox <strong>C:\\MeetRoom</strong></span><button id="terminalStop" class="sm" type="button" disabled>Stop</button><button id="terminalClear" class="sm" type="button">Clear</button>
             </div>
             <div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Prompt profiles change the terminal look and familiar aliases. Tab completes commands; typed commands, switches, strings, and pipes are highlighted. Execution remains isolated POSIX shell with no persistent files or network.</div>
           </div>
@@ -2441,12 +2441,12 @@ function normalizeTerminalCommand(command, profile) {
   }
   return raw;
 }
-async function executeTerminalCommand(command, profile = 'bash') {
+async function executeTerminalCommand(command, profile = 'bash', signal) {
   const cmd = String(command || '').trim();
   if (!cmd) return '';
   const normalized = normalizeTerminalCommand(cmd, profile);
   if (normalized === 'clear') return '\u001b[2J\u001b[H';
-  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: normalized})});
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: normalized}), signal});
   const data = await res.json().catch(() => ({}));
   const requestId = data.requestId || res.headers.get('x-request-id') || 'unknown-request';
   if (!res.ok) return `[error ${res.status}] ${data.error || 'Terminal request failed'}\nrequest: ${requestId}`;
@@ -2467,10 +2467,23 @@ function initMeetroomTerminal() {
     return null;
   }
   const mode = $('terminalMode');
-  nativeTerminal = initNativeTerminal(container, {height: '360px', profile: mode ? mode.value : 'bash', onCommand: executeTerminalCommand});
+  const stop = $('terminalStop');
+  const setTerminalBusy = busy => { if (stop) stop.disabled = !busy; };
+  nativeTerminal = initNativeTerminal(container, {
+    height: '360px',
+    profile: mode ? mode.value : 'bash',
+    onCommand: async (command, profile, signal) => {
+      setTerminalBusy(true);
+      try { return await executeTerminalCommand(command, profile, signal); }
+      catch (e) { if (e && e.name === 'AbortError') return 'Command cancelled.'; throw e; }
+      finally { setTerminalBusy(false); }
+    },
+    onInterrupt: () => setTerminalBusy(false)
+  });
   if (mode) mode.onchange = () => nativeTerminal && nativeTerminal.setProfile(mode.value);
   const clear = $('terminalClear');
   if (clear) clear.onclick = () => nativeTerminal && nativeTerminal.clearScreen();
+  if (stop) stop.onclick = () => nativeTerminal && nativeTerminal.interrupt();
   return nativeTerminal;
 }
 
@@ -2530,8 +2543,20 @@ function parseCompilerDiagnostic(text) {
   while ((m = re.exec(text))) ms.push({startLineNumber: +m[1], startColumn: +(m[2] || 1), endLineNumber: +m[1], endColumn: +(m[2] || 1) + 1, message: m[3].trim(), severity: monaco.MarkerSeverity.Error});
   if (ms.length) monaco.editor.setModelMarkers(curModel(), 'runner', ms);
 }
+function runnerProject(code) {
+  const active = typeof activeFile === 'function' ? activeFile() : null;
+  if (!active || !files || files.size === 0) return {code};
+  const project = {};
+  for (const file of files.values()) {
+    const path = file.node && file.node.path ? file.node.path : file.name;
+    if (path && file.model) project[path] = file.model.getValue();
+  }
+  const entrypoint = active.node && active.node.path ? active.node.path : active.name;
+  return Object.keys(project).length ? {code, files: project, entrypoint} : {code};
+}
 async function runRemote(lang, code, signal) {
-  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: lang, code, stdin: $('stdin') ? $('stdin').value : ''}), signal});
+  const body = Object.assign({language: lang, stdin: $('stdin') ? $('stdin').value : ''}, runnerProject(code));
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal});
   const raw = await res.text();
   let data = {};
   try { data = raw ? JSON.parse(raw) : {}; } catch (e) { data = {error: raw.slice(0, 500)}; }
@@ -2548,6 +2573,7 @@ function runCode() {
   $('runBtn').disabled = true; $('stopBtn').disabled = false; $('runMeta').textContent = ''; $('runMeta').title = 'Run diagnostics'; setRunStatus('Running · 0.0s', 'running'); runTimer = setInterval(() => setRunStatus(`Running · ${((performance.now() - runStartedAt) / 1000).toFixed(1)}s`, 'running'), 100);
   const controller = new AbortController(); activeRun = {controller};
   const done = (text, kind, exit, meta) => finishRun(text, kind, exit, meta);
+  if (mon) monaco.editor.setModelMarkers(curModel(), 'runner', []);
   (async () => {
     try {
       if (lang === 'html') { updateHtmlPreview(); showRunOutput('HTML preview updated. Use the Preview tab to view it.', false); return done('Preview', 'ok', 0); }
