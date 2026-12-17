@@ -1,0 +1,53 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+function element(id) {
+  const match = index.match(new RegExp(`<[^>]+\\bid=["']${id}["'][^>]*>`, 'i'));
+  assert.ok(match, `expected #${id} to exist`);
+  return match[0];
+}
+
+test('lobby autofill controls are present and accessible', () => {
+  const name = element('nameIn');
+  const code = element('codeIn');
+
+  assert.match(name, /autocomplete=["']name["']/);
+  assert.match(name, /aria-label=["']Your name["']/);
+  assert.match(code, /inputmode=["']text["']/);
+  assert.match(code, /aria-label=["']Room code["']/);
+  assert.match(index, /id="nameFillBtn"[^>]*>Use saved name/);
+  assert.match(index, /id="nameClearBtn"[^>]*>Clear/);
+  assert.match(index, /id="pasteCodeBtn"[^>]*>Paste/);
+});
+
+test('lobby autofill actions use saved settings and clipboard input', () => {
+  assert.match(index, /\$\('nameFillBtn'\)\.onclick\s*=\s*\(\)\s*=>[\s\S]*?S\.name/);
+  assert.match(index, /\$\('nameClearBtn'\)\.onclick\s*=\s*\(\)\s*=>[\s\S]*?nameIn.*value\s*=\s*''/);
+  assert.match(index, /\$\('pasteCodeBtn'\)\.onclick\s*=\s*async\s*\(\)\s*=>[\s\S]*?navigator\.clipboard\.readText\(\)/);
+  assert.match(index, /codeIn.*value\s*=\s*m\[0\]/);
+});
+
+test('IDE quick-action bar exposes real workspace actions', () => {
+  const quickbar = element('ideQuickbar');
+  assert.match(quickbar, /aria-label=["']IDE quick actions["']/);
+  for (const id of ['quickNewFile', 'quickOpenFolder', 'quickFocus', 'quickSearch']) {
+    assert.match(index, new RegExp(`id=["']${id}["']`));
+    assert.match(index, new RegExp(`\\$\\('${id}'\\)\\.onclick`));
+  }
+
+  assert.match(index, /\$\('quickNewFile'\)\.onclick[\s\S]*?createIn\(/);
+  assert.match(index, /\$\('quickOpenFolder'\)\.onclick[\s\S]*?openFolder\(\)/);
+  assert.match(index, /\$\('quickFocus'\)\.onclick[\s\S]*?mon\.focus\(\)/);
+  assert.match(index, /\$\('quickSearch'\)\.onclick[\s\S]*?actions\.find/);
+});
+
+test('IDE activity rail search is wired instead of marked as coming soon', () => {
+  assert.match(index, /id="railSearch" title="Search in the current document \(Ctrl\+F\)"/);
+  assert.match(index, /\$\('railSearch'\)\.onclick[\s\S]*?actions\.find/);
+  assert.match(index, /\$\('railSource'\)\.onclick[\s\S]*?toggleExplorer\(true\)/);
+  assert.doesNotMatch(index, /Search is coming soon|Source control is coming soon/);
+});
