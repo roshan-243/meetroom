@@ -124,7 +124,7 @@ input[type=range]{padding:0}
 .person .h .nm{flex:1;overflow-wrap:anywhere}
 .person .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .person .acts .rm{color:var(--red)}
-#codeTools{display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid var(--bd);background:linear-gradient(180deg,var(--panel),var(--panel2));min-height:46px}
+#codeTools{display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid var(--bd);background:linear-gradient(180deg,var(--panel),var(--panel2));min-height:46px;box-shadow:0 1px 0 #0003;position:relative;z-index:2}
 #codeTools .editorBrand{display:flex;align-items:center;gap:7px;min-width:145px;color:var(--tx);font-size:.82rem;white-space:nowrap}
 #codeTools .editorBrand strong{font-weight:650;letter-spacing:.01em}
 #codeTools .editorBrand small{display:block;color:var(--mut);font-size:.68rem;margin-top:1px}
@@ -139,6 +139,17 @@ input[type=range]{padding:0}
 #codeTools #filesBtn:hover,#codeTools #filesBtn.on{background:var(--panel);border-color:var(--bd);color:var(--tx)}
 #codeTools select{width:auto;flex:1}
 #codeTools{flex-wrap:wrap}
+#ideQuickbar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--bd);background:var(--bg);font-size:.76rem;color:var(--mut);min-height:34px}
+#ideQuickbar .ideMode{display:inline-flex;align-items:center;gap:5px;color:var(--tx);font-weight:600;white-space:nowrap}
+#ideQuickbar .ideMode i{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
+#ideQuickbar .ideHint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ideQuickbar .ideSpacer{flex:1}
+#ideQuickbar button{padding:3px 7px;border-radius:6px;font-size:.76rem;background:transparent}
+#ideQuickbar button:hover{background:var(--panel);color:var(--tx)}
+#nameActions{display:flex;gap:6px;margin-top:7px}
+#nameActions button{flex:1}
+#codeP.ide-focus #codeTools{border-top:2px solid var(--ac)}
+@media(max-width:760px){#ideQuickbar .ideHint{display:none}#ideQuickbar{padding:6px 7px}#ideQuickbar button{font-size:.72rem;padding:3px 5px}}
 #codeTools button{padding:5px 9px;font-size:.85rem}
 #runGroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #runStatus{min-width:120px;color:var(--mut);font-size:.78rem}
@@ -266,10 +277,11 @@ input[type=range]{padding:0}
       </div>
       <div class="card" style="max-width:none">
         <h2>Start or join a meeting</h2>
-        <input id="nameIn" placeholder="Your name" maxlength="24">
+        <input id="nameIn" placeholder="Your name" maxlength="24" autocomplete="name" aria-label="Your name">
+        <div id="nameActions"><button id="nameFillBtn" class="sm" type="button">Use saved name</button><button id="nameClearBtn" class="sm" type="button">Clear</button></div>
         <div class="row"><button class="pri" id="createBtn" style="flex:1">Start meeting</button></div>
         <div class="or">or join with a code</div>
-        <div class="row"><input id="codeIn" placeholder="CODE" maxlength="6"><button id="joinBtn">Join</button></div>
+        <div class="row"><input id="codeIn" placeholder="CODE" maxlength="6" inputmode="text" autocomplete="off" aria-label="Room code"><button id="pasteCodeBtn" class="sm" type="button" title="Paste a room code from the clipboard">Paste</button><button id="joinBtn">Join</button></div>
         <div class="or">or work on code without a meeting</div>
         <div class="row"><button id="soloBtn" style="flex:1">Open code editor only</button></div>
         <div class="fine">By starting or joining a meeting you confirm you are 13 or older. <a href="#" data-v="vPrivacy" style="color:var(--ac)">Privacy &amp; Terms</a></div>
@@ -406,6 +418,7 @@ input[type=range]{padding:0}
           <button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
         </div>
         <!-- Sub-tabs: Code / Preview / Console -->
+        <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewFile" type="button">＋ New file</button><button id="quickOpenFolder" type="button">Open folder</button><button id="quickFocus" type="button">Focus editor</button><button id="quickSearch" type="button">Search</button></div>
         <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
           <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
           <button class="subtab" data-sub="preview" id="previewTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut);display:none">Preview</button>
@@ -418,8 +431,8 @@ input[type=range]{padding:0}
           <div id="editorArea" style="flex:1;min-height:0;display:flex">
             <div id="editorRail" aria-label="Editor views">
               <button id="railExplorer" class="on" title="Explorer" aria-label="Explorer">▤</button>
-              <button id="railSearch" title="Search is coming soon" aria-label="Search">⌕</button>
-              <button id="railSource" title="Source control is coming soon" aria-label="Source control">⑂</button>
+              <button id="railSearch" title="Search in the current document (Ctrl+F)" aria-label="Search">⌕</button>
+              <button id="railSource" title="Open the private local workspace" aria-label="Workspace">⑂</button>
               <span class="railSpacer"></span>
               <button id="railSettings" title="Open MeetRoom settings" aria-label="Settings">⚙</button>
             </div>
@@ -1660,8 +1673,8 @@ $('filesBtn').onclick = () => toast('The editor is still loading…');
 function setupExplorer() {
   $('filesBtn').onclick = () => toggleExplorer();
   $('railExplorer').onclick = () => toggleExplorer();
-  $('railSearch').onclick = () => toast('Search across the shared document is coming soon.');
-  $('railSource').onclick = () => toast('Source control is available through your room files.');
+  $('railSearch').onclick = () => { if (!mon) return toast('The editor is still loading…'); mon.focus(); mon.trigger('meetroom', 'actions.find', null); };
+  $('railSource').onclick = () => { toggleExplorer(true); toast(ws ? 'Private workspace opened.' : 'Open a folder or browser workspace from Explorer.'); };
   $('railSettings').onclick = () => $('gearBtn').click();
   $('saveBtn').onclick = () => saveShortcut();
   $('exOpen').onclick = openFolder;
@@ -1692,7 +1705,11 @@ function setupExplorer() {
 }
 
 $('fmtBtn').onclick = () => formatDoc();
-$('cmdBtn').onclick = () => { if (!mon) return; mon.focus(); mon.trigger('meetroom', 'editor.action.quickCommand', null); };
+$('cmdBtn').onclick = () => { if (!mon) return toast('The editor is still loading…'); mon.focus(); mon.trigger('meetroom', 'editor.action.quickCommand', null); };
+$('quickNewFile').onclick = () => { toggleExplorer(true); if (!ws) return toast('Choose Open folder or use the browser workspace in Explorer.'); createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || ws.root), 'file'); };
+$('quickOpenFolder').onclick = () => { toggleExplorer(true); openFolder(); };
+$('quickFocus').onclick = () => { if (!mon) return toast('The editor is still loading…'); $('codeP').classList.add('ide-focus'); mon.focus(); setTimeout(() => $('codeP').classList.remove('ide-focus'), 900); };
+$('quickSearch').onclick = () => { if (!mon) return toast('The editor is still loading…'); mon.focus(); mon.trigger('meetroom', 'actions.find', null); };
 $('nextProb').onclick = () => { if (!mon) return; mon.focus(); mon.trigger('meetroom', 'editor.action.marker.next', null); };
 $('wideBtn').onclick = () => { const w = $('side').classList.toggle('wide'); $('wideBtn').textContent = w ? 'Shrink' : 'Expand'; if (mon) setTimeout(() => mon.layout(), 50); };
 $('helpBtn').onclick = () => window.open('tutorial.html', '_blank', 'noopener');
@@ -1766,6 +1783,9 @@ $('fbForm').onsubmit = async e => {
 const hashCode = (location.hash || '').replace('#', '').toUpperCase();
 if (/^[A-Z0-9]{6}$/.test(hashCode)) $('codeIn').value = hashCode;
 $('nameIn').value = S.name || '';
+$('nameFillBtn').onclick = () => { if (!S.name) return toast('No saved name yet. Enter your name once and MeetRoom will remember it.'); $('nameIn').value = S.name; $('nameIn').focus(); toast('Saved name filled in.'); };
+$('nameClearBtn').onclick = () => { $('nameIn').value = ''; $('nameIn').focus(); };
+$('pasteCodeBtn').onclick = async () => { try { const v = await navigator.clipboard.readText(); const m = String(v || '').toUpperCase().match(/[A-Z0-9]{4,6}/); if (!m) return toast('No room code found in the clipboard.'); $('codeIn').value = m[0]; $('codeIn').focus(); toast('Room code pasted.'); } catch (e) { toast('Clipboard access was blocked. Paste the code manually.'); } };
 const pending = (() => { try { const m = sessionStorage.getItem('mr_msg'); sessionStorage.removeItem('mr_msg'); return m; } catch (e) { return ''; } })();
 const lobbyMsg = t => $('lobbyMsg').textContent = t || '';
 if (pending) lobbyMsg(pending);
@@ -2617,6 +2637,10 @@ document.addEventListener('click', e => {
   if (e.target && e.target.id === 'runBtn') runCode();
 });
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && document.getElementById('codeP')?.classList.contains('on')) {
+    e.preventDefault(); if (mon) { mon.focus(); mon.trigger('meetroom', 'workbench.action.quickOpen', null); }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     const codePane = document.getElementById('codeP');
     if (codePane && codePane.classList.contains('on')) {
