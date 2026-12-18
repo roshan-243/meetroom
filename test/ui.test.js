@@ -60,3 +60,7 @@ test('IDE tab switches the room into a full-width editor workspace', () => {
   assert.match(index, /\$\('main'\)\.classList\.toggle\('ide-main', ide\)/);
   assert.match(index, /\$\('side'\)\.classList\.toggle\('wide', ide\)/);
 });
+
+test('entering IDE mode schedules Monaco layout recalculation', () => {
+  assert.match(index, /if \(ide\) \{\s*\$\('wideBtn'\)\.textContent = 'Shrink';\s*loadMonaco\(\);\s*if \(mon\) setTimeout\(\(\) => mon\.layout\(\), 0\);\s*\}/);
+});
