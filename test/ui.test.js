@@ -51,3 +51,12 @@ test('IDE activity rail search is wired instead of marked as coming soon', () =>
   assert.match(index, /\$\('railSource'\)\.onclick[\s\S]*?toggleExplorer\(true\)/);
   assert.doesNotMatch(index, /Search is coming soon|Source control is coming soon/);
 });
+
+test('IDE tab switches the room into a full-width editor workspace', () => {
+  assert.match(index, /data-p="codeP" title="Open the full IDE workspace">IDE/);
+  assert.match(index, /#main\.ide-main #stage\{display:none\}/);
+  assert.match(index, /#main\.ide-main #side\{width:100%;max-width:none;border-left:0\}/);
+  assert.match(index, /const ide = b\.dataset\.p === 'codeP';/);
+  assert.match(index, /\$\('main'\)\.classList\.toggle\('ide-main', ide\)/);
+  assert.match(index, /\$\('side'\)\.classList\.toggle\('wide', ide\)/);
+});
