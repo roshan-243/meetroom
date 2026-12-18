@@ -64,3 +64,21 @@ test('IDE tab switches the room into a full-width editor workspace', () => {
 test('entering IDE mode schedules Monaco layout recalculation', () => {
   assert.match(index, /if \(ide\) \{\s*\$\('wideBtn'\)\.textContent = 'Shrink';\s*loadMonaco\(\);\s*if \(mon\) setTimeout\(\(\) => mon\.layout\(\), 0\);\s*\}/);
 });
+
+test('IDE uses a compact terminal action and a dedicated console panel', () => {
+  assert.match(index, /id="terminalBtn" class="sm"[^>]*>Terminal/);
+  assert.match(index, /id="consolePanel" aria-label="Console output"/);
+  assert.match(index, /#consolePanel\.on\{display:flex\}/);
+  assert.match(index, /consolePanel\.classList\.toggle\('on', sub === 'console'\)/);
+  assert.match(index, /document\.getElementById\('terminalBtn'\)\?\.addEventListener\('click',[\s\S]*?showCodeSub\(pane && pane\.style\.display === 'flex' \? 'code' : 'terminal'\)/);
+  assert.doesNotMatch(index, /id="terminalTab"/);
+});
+
+test('HTML live preview opens in a separate synchronized tab without an internal Preview tab', () => {
+  assert.match(index, /id="htmlPreviewBtn" class="sm"[^>]*>Open live HTML/);
+  assert.doesNotMatch(index, /id="previewTab"|id="previewPane"|id="htmlPreview"/);
+  assert.match(index, /window\.open\('', 'meetroom-live-preview'\)/);
+  assert.match(index, /htmlPreviewBtn'\)\?\.addEventListener\('click', openLivePreviewTab\)/);
+  assert.match(index, /if \(lang === 'html'\) \{ openLivePreviewTab\(\); showRunOutput\('Live HTML tab opened or updated\.'/);
+  assert.match(index, /renderLivePreviewWindow\(code\)/);
+});

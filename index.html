@@ -163,6 +163,13 @@ input[type=range]{padding:0}
 #runSummary{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:.76rem;padding:5px 8px;border-bottom:1px solid var(--bd);background:var(--panel2);flex-wrap:wrap}
 #runSummary b{color:var(--tx)}
 #runMeta{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#consolePanel{display:none;flex:1;min-height:0;flex-direction:column;background:var(--panel2)}
+#consolePanel.on{display:flex}
+#outputPanel{flex:1!important;height:auto!important;min-height:160px!important;border-top:0!important;background:var(--ed)!important;color:var(--edtx);line-height:1.55}
+#terminalBtn,#htmlPreviewBtn{display:none}
+#terminalBtn.on,#htmlPreviewBtn.on{display:inline-flex}
+#terminalBtn{background:transparent;border-color:var(--bd);color:var(--mut)}
+#terminalBtn:hover{color:var(--tx);background:var(--panel)}
 #terminalNote{padding:5px 10px;border-top:1px solid #17457d;background:#012456;color:#b7d5ff;font-size:.74rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalToolbar{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--bd);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalToolbar label{color:var(--mut);white-space:nowrap}
@@ -171,7 +178,6 @@ input[type=range]{padding:0}
 #terminalToolbar .terminalCwd{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #terminalToolbar .terminalCwd strong{color:var(--tx);font-weight:500}
 #terminalToolbar .terminalSpacer{flex:1}
-#previewPane iframe{display:block;min-height:280px}
 #outputPanel{scrollbar-width:thin}
 #monacoBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.9rem}
 #codeStatusBar{display:flex;align-items:center;gap:10px;padding:4px 10px;border-top:1px solid var(--bd);font-size:.74rem;color:var(--mut);background:var(--panel2);min-height:28px}
@@ -418,15 +424,13 @@ input[type=range]{padding:0}
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
           <button id="cmdBtn" title="Command palette (F1)">⌘ Command Center</button>
-          <button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
+          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="terminalBtn" class="sm" type="button" title="Open the integrated terminal">Terminal</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
         </div>
-        <!-- Sub-tabs: Code / Preview / Console -->
+        <!-- VS Code-style editor surfaces: source and console; HTML preview opens separately. -->
         <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewFile" type="button">＋ New file</button><button id="quickOpenFolder" type="button">Open folder</button><button id="quickFocus" type="button">Focus editor</button><button id="quickSearch" type="button">Search</button></div>
         <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
           <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
-          <button class="subtab" data-sub="preview" id="previewTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut);display:none">Preview</button>
           <button class="subtab" data-sub="console" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Console</button>
-          <button class="subtab" data-sub="terminal" id="terminalTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Terminal</button>
         </div>
         <div id="etabs" class="hidden"></div>
         <div id="stdinPanel"><label for="stdin"><span>Standard input</span><span>Up to 16 KiB · sent only when you run</span></label><textarea id="stdin" spellcheck="false" placeholder="Optional input for your program…"></textarea></div>
@@ -452,15 +456,7 @@ input[type=range]{padding:0}
             <div id="monacoBox" style="flex:1;min-height:0">Open this tab to load the editor…</div>
             <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
           </div>
-          <!-- Preview pane (HTML only) -->
-          <div id="previewPane" style="flex:1;min-height:0;display:none;background:#fff;flex-direction:column">
-            <div id="previewToolbar" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid var(--bd);background:var(--panel2);color:var(--mut);font-size:.78rem">
-              <strong style="color:var(--tx)">Live HTML</strong><span>Updates as you edit</span><span style="flex:1"></span><button id="openLivePreview" class="sm" type="button" title="Open the live HTML site in a new browser tab">Open live tab</button>
-            </div>
-            <iframe id="htmlPreview" title="Live HTML preview" style="width:100%;height:100%;border:0;flex:1" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
-          </div>
-          <!-- Smaller console -->
-          <div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="height:140px;min-height:100px;border-top:1px solid var(--bd);background:var(--panel2);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:6px 8px;display:none;white-space:pre-wrap;flex:none;resize:vertical"></div>
+          <div id="consolePanel" aria-label="Console output"><div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:10px;white-space:pre-wrap;resize:vertical"></div></div>
           <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#0b0f14;flex-direction:column">
             <div id="terminalToolbar" role="toolbar" aria-label="Terminal profile controls">
               <label for="terminalMode">Profile</label>
@@ -859,6 +855,7 @@ function initMonaco() {
 function setLang() {
   if (!monModel) return;
   monaco.editor.setModelLanguage(monModel, LANGMAP[sharedLang] || 'plaintext'); runChecks();
+  if (typeof updateHtmlPreview === 'function') updateHtmlPreview();
 }
 function applyRemoteToMonaco(ev) {
   const edits = []; let pos = 0;
@@ -2388,7 +2385,7 @@ window.addEventListener('beforeunload', () => { try { peer && peer.disconnect();
 
 
 
-/* ---------- Code sub-tabs (Code / Preview / Console) ---------- */
+/* ---------- Code surfaces (Code / Console) ---------- */
 function showCodeSub(sub) {
   document.querySelectorAll('#codeSubtabs .subtab').forEach(b => {
     b.classList.toggle('on', b.dataset.sub === sub);
@@ -2396,16 +2393,11 @@ function showCodeSub(sub) {
     b.style.borderBottom = b.dataset.sub === sub ? '2px solid var(--ac)' : 'none';
   });
   const editorArea = document.getElementById('editorArea');
-  const previewPane = document.getElementById('previewPane');
-  const outputPanel = document.getElementById('outputPanel');
-  const runSummary = document.getElementById('runSummary');
+  const consolePanel = document.getElementById('consolePanel');
   const terminalPane = document.getElementById('terminalPane');
   if (editorArea) editorArea.style.display = sub === 'code' ? 'flex' : 'none';
-  if (previewPane) previewPane.style.display = sub === 'preview' ? 'flex' : 'none';
-  if (outputPanel) outputPanel.style.display = sub === 'console' ? 'block' : 'none';
-  if (runSummary) runSummary.style.display = sub === 'console' ? 'flex' : 'none';
+  if (consolePanel) consolePanel.classList.toggle('on', sub === 'console');
   if (terminalPane) terminalPane.style.display = sub === 'terminal' ? 'flex' : 'none';
-  if (sub === 'preview') updateHtmlPreview();
   if (sub === 'terminal') initMeetroomTerminal();
   if (sub === 'code' && mon) setTimeout(() => mon.layout(), 50);
 }
@@ -2440,16 +2432,18 @@ function scheduleHtmlPreview() {
 }
 function updateHtmlPreview() {
   const lang = ($('lang') && $('lang').value) || '';
-  const previewTab = document.getElementById('previewTab');
-  if (previewTab) previewTab.style.display = (lang === 'html') ? 'block' : 'none';
-  if (lang !== 'html') return;
-  const iframe = document.getElementById('htmlPreview');
-  if (!iframe) return;
-  const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
-  iframe.srcdoc = code;
-  renderLivePreviewWindow(code);
+  const button = document.getElementById('htmlPreviewBtn');
+  if (button) button.classList.toggle('on', lang === 'html');
+  if (lang === 'html' && livePreviewWindow && !livePreviewWindow.closed) {
+    const code = (typeof curModel === 'function' && curModel()) ? curModel().getValue() : (ytext ? ytext.toString() : '');
+    renderLivePreviewWindow(code);
+  }
 }
-document.getElementById('openLivePreview')?.addEventListener('click', openLivePreviewTab);
+document.getElementById('htmlPreviewBtn')?.addEventListener('click', openLivePreviewTab);
+document.getElementById('terminalBtn')?.addEventListener('click', () => {
+  const pane = document.getElementById('terminalPane');
+  showCodeSub(pane && pane.style.display === 'flex' ? 'code' : 'terminal');
+});
 let nativeTerminal = null;
 function normalizeTerminalCommand(command, profile) {
   const raw = String(command || '').trim();
@@ -2517,8 +2511,6 @@ function initMeetroomTerminal() {
 document.addEventListener('change', e => {
   if (e.target && e.target.id === 'lang') {
     updateHtmlPreview();
-    const activeSub = document.querySelector('#codeSubtabs .subtab.on');
-    if (e.target.value !== 'html' && activeSub && activeSub.dataset.sub === 'preview') showCodeSub('code');
   }
 });
 
@@ -2593,7 +2585,7 @@ async function runRemote(lang, code, signal) {
 function runCode() {
   if (activeRun) return toast('A run is already in progress. Stop it first.');
   const lang = ($('lang') && $('lang').value) || 'txt', model = typeof curModel === 'function' ? curModel() : null, code = model ? model.getValue() : (ytext ? ytext.toString() : '');
-  showCodeSub(lang === 'html' ? 'preview' : 'console');
+  showCodeSub('console');
   const out = $('outputPanel'); if (!out) return;
   out.style.display = 'block'; out.textContent = ''; $('runExit').textContent = '—'; $('runLimit').textContent = ''; runStartedAt = performance.now();
   $('runBtn').disabled = true; $('stopBtn').disabled = false; $('runMeta').textContent = ''; $('runMeta').title = 'Run diagnostics'; setRunStatus('Running · 0.0s', 'running'); runTimer = setInterval(() => setRunStatus(`Running · ${((performance.now() - runStartedAt) / 1000).toFixed(1)}s`, 'running'), 100);
@@ -2602,7 +2594,7 @@ function runCode() {
   if (mon) monaco.editor.setModelMarkers(curModel(), 'runner', []);
   (async () => {
     try {
-      if (lang === 'html') { updateHtmlPreview(); showRunOutput('HTML preview updated. Use the Preview tab to view it.', false); return done('Preview', 'ok', 0); }
+      if (lang === 'html') { openLivePreviewTab(); showRunOutput('Live HTML tab opened or updated.', false); return done('Live preview', 'ok', 0); }
       if (lang === 'js' || lang === 'ts') {
         const safe = code.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
         const w = new Worker(URL.createObjectURL(new Blob([`self.onmessage=async()=>{const logs=[];console.log=(...a)=>logs.push(a.map(String).join(' '));console.error=(...a)=>logs.push('[error] '+a.map(String).join(' '));try{const r=await (async()=>{${safe}})();if(r!==undefined)logs.push('→ '+String(r));self.postMessage({ok:true,logs})}catch(e){self.postMessage({ok:false,logs,error:String(e)})}}`], {type: 'application/javascript'})));
