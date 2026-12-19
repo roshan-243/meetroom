@@ -34,15 +34,14 @@ test('lobby autofill actions use saved settings and clipboard input', () => {
 test('IDE quick-action bar exposes real workspace actions', () => {
   const quickbar = element('ideQuickbar');
   assert.match(quickbar, /aria-label=["']IDE quick actions["']/);
-  for (const id of ['quickNewFile', 'quickOpenFolder', 'quickFocus', 'quickSearch']) {
+  for (const id of ['quickNewProject', 'quickNewFile']) {
     assert.match(index, new RegExp(`id=["']${id}["']`));
     assert.match(index, new RegExp(`\\$\\('${id}'\\)\\.onclick`));
   }
 
   assert.match(index, /\$\('quickNewFile'\)\.onclick[\s\S]*?createIn\(/);
-  assert.match(index, /\$\('quickOpenFolder'\)\.onclick[\s\S]*?openFolder\(\)/);
-  assert.match(index, /\$\('quickFocus'\)\.onclick[\s\S]*?mon\.focus\(\)/);
-  assert.match(index, /\$\('quickSearch'\)\.onclick[\s\S]*?actions\.find/);
+  assert.match(index, /\$\('quickNewProject'\)\.onclick[\s\S]*?createProject\(\)/);
+  assert.doesNotMatch(index, /id="quickOpenFolder"|id="quickFocus"|id="quickSearch"/);
 });
 
 test('IDE activity rail search is wired instead of marked as coming soon', () => {
@@ -66,12 +65,10 @@ test('entering IDE mode schedules Monaco layout recalculation', () => {
 });
 
 test('IDE uses a compact terminal action and a dedicated console panel', () => {
-  assert.match(index, /id="terminalBtn" class="sm"[^>]*>Terminal/);
   assert.match(index, /id="consolePanel" aria-label="Console output"/);
   assert.match(index, /#consolePanel\.on\{display:flex\}/);
   assert.match(index, /consolePanel\.classList\.toggle\('on', sub === 'console'\)/);
-  assert.match(index, /document\.getElementById\('terminalBtn'\)\?\.addEventListener\('click',[\s\S]*?showCodeSub\(pane && pane\.style\.display === 'flex' \? 'code' : 'terminal'\)/);
-  assert.doesNotMatch(index, /id="terminalTab"/);
+  assert.match(index, /data-sub="terminal"[^>]*id="terminalTab"/);
 });
 
 test('HTML live preview opens in a separate synchronized tab without an internal Preview tab', () => {
@@ -100,4 +97,24 @@ test('IDE exposes standard Command Palette and Explorer keyboard shortcuts', () 
   assert.match(index, /e\.preventDefault\(\); if \(mon\) \{ mon\.focus\(\); mon\.trigger\('meetroom', 'editor\.action\.quickCommand'/);
   assert.match(index, /e\.ctrlKey \|\| e\.metaKey\) && e\.shiftKey && e\.key\.toLowerCase\(\) === 'e'/);
   assert.match(index, /e\.preventDefault\(\); toggleExplorer\(\); return;/);
+});
+
+test('IDE supports fullscreen zen mode and multi-file starter projects', () => {
+  assert.match(index, /id="fullscreenBtn"[^>]*>Fullscreen/);
+  assert.match(index, /#room\.ide-fullscreen #main\{position:fixed;inset:0;z-index:60\}/);
+  assert.match(index, /function setIdeFullscreen\(on\)/);
+  assert.match(index, /document\.documentElement\.requestFullscreen/);
+  assert.match(index, /id="exNewProject"/);
+  assert.match(index, /async function createProject\(\)/);
+  assert.match(index, /starterFiles = \[/);
+  assert.match(index, /'src\/app\.js'/);
+  assert.match(index, /'src\/styles\.css'/);
+});
+
+test('IDE keeps secondary actions in the rail or command palette to avoid toolbar crowding', () => {
+  assert.doesNotMatch(index, /id="terminalBtn"/);
+  assert.doesNotMatch(index, /id="quickOpenFolder"|id="quickFocus"|id="quickSearch"/);
+  assert.match(index, /id="railSearch"/);
+  assert.match(index, /id="railSource"/);
+  assert.match(index, /editor\.action\.quickCommand/);
 });

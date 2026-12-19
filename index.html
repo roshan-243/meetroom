@@ -134,6 +134,11 @@ input[type=range]{padding:0}
 #codeTools .context b{color:var(--tx);font-weight:500}
 #codeTools .context .slash{opacity:.5}
 #codeTools .context .editorFile{max-width:24vw;overflow:hidden;text-overflow:ellipsis}
+#codeTools #copyCode,#codeTools #dlCode,#codeTools #stdinBtn{display:none}
+#room.ide-fullscreen #top,#room.ide-fullscreen #bar{display:none}
+#room.ide-fullscreen #main{position:fixed;inset:0;z-index:60}
+#room.ide-fullscreen #side,#room.ide-fullscreen #codeP{width:100%;max-width:none;height:100%}
+#room.ide-fullscreen #fullscreenBtn{background:var(--ac);border-color:var(--ac);color:#fff}
 #codeTools button,#codeTools select{border-radius:7px}
 #codeTools #cmdBtn{border-color:color-mix(in srgb,var(--ac) 42%,var(--bd));background:color-mix(in srgb,var(--ac) 9%,var(--panel2));color:var(--tx);white-space:nowrap}
 #codeTools #filesBtn{background:transparent;border-color:transparent;color:var(--mut)}
@@ -167,10 +172,8 @@ input[type=range]{padding:0}
 #consolePanel{display:none;flex:1;min-height:0;flex-direction:column;background:var(--panel2)}
 #consolePanel.on{display:flex}
 #outputPanel{flex:1!important;height:auto!important;min-height:160px!important;border-top:0!important;background:var(--ed)!important;color:var(--edtx);line-height:1.55}
-#terminalBtn,#htmlPreviewBtn{display:none}
-#terminalBtn.on,#htmlPreviewBtn.on{display:inline-flex}
-#terminalBtn{background:transparent;border-color:var(--bd);color:var(--mut)}
-#terminalBtn:hover{color:var(--tx);background:var(--panel)}
+#htmlPreviewBtn{display:none}
+#htmlPreviewBtn.on{display:inline-flex}
 #terminalNote{padding:5px 10px;border-top:1px solid #17457d;background:#012456;color:#b7d5ff;font-size:.74rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalToolbar{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--bd);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalToolbar label{color:var(--mut);white-space:nowrap}
@@ -425,13 +428,14 @@ input[type=range]{padding:0}
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
           <button id="cmdBtn" title="Command palette (F1)">⌘ Command Center</button>
-          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="terminalBtn" class="sm" type="button" title="Open the integrated terminal">Terminal</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button>
+          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button><button id="fullscreenBtn" class="sm" type="button" title="Toggle IDE fullscreen">Fullscreen</button>
         </div>
         <!-- VS Code-style editor surfaces: source and console; HTML preview opens separately. -->
-        <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewFile" type="button">＋ New file</button><button id="quickOpenFolder" type="button">Open folder</button><button id="quickFocus" type="button">Focus editor</button><button id="quickSearch" type="button">Search</button></div>
+        <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewProject" type="button" title="Create a private multi-file starter project">＋ New project</button><button id="quickNewFile" type="button">＋ New file</button></div>
         <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
           <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
           <button class="subtab" data-sub="console" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Console</button>
+          <button class="subtab" data-sub="terminal" id="terminalTab" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)" title="Open the integrated terminal">Terminal</button>
         </div>
         <div id="etabs" aria-label="Open editor tabs"></div>
         <div id="stdinPanel"><label for="stdin"><span>Standard input</span><span>Up to 16 KiB · sent only when you run</span></label><textarea id="stdin" spellcheck="false" placeholder="Optional input for your program…"></textarea></div>
@@ -446,6 +450,7 @@ input[type=range]{padding:0}
             </div>
             <div id="explorer" class="hidden">
               <div id="exHead"><span>Explorer</span><span class="sp"></span>
+                <button id="exNewProject" title="Create a multi-file starter project">🗂</button>
                 <button id="exOpen" title="Open a folder from this computer">📂</button>
                 <button id="exNewFile" title="New file">📄</button>
                 <button id="exNewDir" title="New folder">📁</button>
@@ -1624,6 +1629,34 @@ async function createIn(dirNode, kind) {
     renderTree(); if (kind === 'file') openFileNode(node);
   } catch (e) { toast(String(e && e.message || e)); renderTree(); }
 }
+async function createProject() {
+  if (!ws) {
+    vfsLoad();
+    await useWorkspace('browser', 'Browser workspace', vfs.tree);
+  }
+  const input = prompt('Project folder name', 'meetroom-app');
+  if (!input) return;
+  const name = input.trim();
+  if (!name || !validName(name) || name.includes('/')) return toast('Choose a simple project folder name without path separators.');
+  const starterFiles = [
+    ['README.md', '# ' + name + '\n\nA private multi-file starter project created in MeetRoom.\n'],
+    ['index.html', '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <title>' + name + '</title>\n    <link rel="stylesheet" href="src/styles.css">\n  </head>\n  <body>\n    <main id="app"></main>\n    <script type="module" src="src/app.js"><\/script>\n  </body>\n</html>\n'],
+    ['src/app.js', 'const app = document.querySelector("#app");\napp.innerHTML = `<h1>' + name + '</h1><p>Start building in your private workspace.</p>`;\n'],
+    ['src/styles.css', ':root { font-family: system-ui, sans-serif; color: #e7edf7; background: #111827; }\nbody { min-height: 100vh; display: grid; place-items: center; margin: 0; }\n#app { max-width: 42rem; padding: 3rem; }\n']
+  ];
+  try {
+    const root = await createPath(ws.root, [name], 'dir'); root.expanded = true;
+    let entry = null;
+    for (const [filePath, content] of starterFiles) {
+      const node = await createPath(root, filePath.split('/'), 'file');
+      await ws.be.write(node, content);
+      if (filePath === 'index.html') entry = node;
+    }
+    selNode = root; await loadSafe(root); renderTree();
+    if (entry && mon) await openFileNode(entry);
+    toast('Created ' + name + ' with ' + starterFiles.length + ' files.');
+  } catch (e) { toast('Could not create project: ' + String(e && e.message || e)); renderTree(); }
+}
 async function deleteNode(node) {
   if (!confirm(`Delete ${node.kind === 'dir' ? 'the folder' : 'the file'} "${node.name}"${node.kind === 'dir' ? ' and everything inside it' : ''}? This cannot be undone.`)) return;
   try {
@@ -1689,6 +1722,7 @@ function setupExplorer() {
   $('railSettings').onclick = () => $('gearBtn').click();
   $('saveBtn').onclick = () => saveShortcut();
   $('exOpen').onclick = openFolder;
+  $('exNewProject').onclick = createProject;
   $('exNewFile').onclick = () => createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || (ws && ws.root)), 'file');
   $('exNewDir').onclick = () => createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || (ws && ws.root)), 'dir');
   $('exRefresh').onclick = async () => { if (!ws) return; try { await refreshNode(ws.root); } catch (e) { toast('Could not refresh.'); } renderTree(); };
@@ -1718,12 +1752,24 @@ function setupExplorer() {
 
 $('fmtBtn').onclick = () => formatDoc();
 $('cmdBtn').onclick = () => { if (!mon) return toast('The editor is still loading…'); mon.focus(); mon.trigger('meetroom', 'editor.action.quickCommand', null); };
+$('quickNewProject').onclick = () => { toggleExplorer(true); createProject(); };
 $('quickNewFile').onclick = () => { toggleExplorer(true); if (!ws) return toast('Choose Open folder or use the browser workspace in Explorer.'); createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || ws.root), 'file'); };
-$('quickOpenFolder').onclick = () => { toggleExplorer(true); openFolder(); };
-$('quickFocus').onclick = () => { if (!mon) return toast('The editor is still loading…'); $('codeP').classList.add('ide-focus'); mon.focus(); setTimeout(() => $('codeP').classList.remove('ide-focus'), 900); };
-$('quickSearch').onclick = () => { if (!mon) return toast('The editor is still loading…'); mon.focus(); mon.trigger('meetroom', 'actions.find', null); };
 $('nextProb').onclick = () => { if (!mon) return; mon.focus(); mon.trigger('meetroom', 'editor.action.marker.next', null); };
 $('wideBtn').onclick = () => { const w = $('side').classList.toggle('wide'); $('wideBtn').textContent = w ? 'Shrink' : 'Expand'; if (mon) setTimeout(() => mon.layout(), 50); };
+function setIdeFullscreen(on) {
+  $('room').classList.toggle('ide-fullscreen', on);
+  $('fullscreenBtn').textContent = on ? 'Exit fullscreen' : 'Fullscreen';
+  if (mon) setTimeout(() => mon.layout(), 60);
+}
+$('fullscreenBtn').onclick = async () => {
+  const on = !$('room').classList.contains('ide-fullscreen');
+  setIdeFullscreen(on);
+  try {
+    if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen();
+    if (!on && document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+  } catch (e) { toast('Browser fullscreen was blocked; using IDE zen mode instead.'); }
+};
+document.addEventListener('fullscreenchange', () => setIdeFullscreen(!!document.fullscreenElement));
 $('helpBtn').onclick = () => window.open('tutorial.html', '_blank', 'noopener');
 
 
@@ -2452,10 +2498,6 @@ function updateHtmlPreview() {
   }
 }
 document.getElementById('htmlPreviewBtn')?.addEventListener('click', openLivePreviewTab);
-document.getElementById('terminalBtn')?.addEventListener('click', () => {
-  const pane = document.getElementById('terminalPane');
-  showCodeSub(pane && pane.style.display === 'flex' ? 'code' : 'terminal');
-});
 let nativeTerminal = null;
 function normalizeTerminalCommand(command, profile) {
   const raw = String(command || '').trim();
