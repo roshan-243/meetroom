@@ -133,6 +133,7 @@ input[type=range]{padding:0}
 #codeTools .context{display:flex;align-items:center;gap:5px;min-width:0;color:var(--mut);font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #codeTools .context b{color:var(--tx);font-weight:500}
 #codeTools .context .slash{opacity:.5}
+#codeTools .context .editorFile{max-width:24vw;overflow:hidden;text-overflow:ellipsis}
 #codeTools button,#codeTools select{border-radius:7px}
 #codeTools #cmdBtn{border-color:color-mix(in srgb,var(--ac) 42%,var(--bd));background:color-mix(in srgb,var(--ac) 9%,var(--panel2));color:var(--tx);white-space:nowrap}
 #codeTools #filesBtn{background:transparent;border-color:transparent;color:var(--mut)}
@@ -411,7 +412,7 @@ input[type=range]{padding:0}
       <div class="pane" id="codeP">
         <div id="codeTools" role="toolbar" aria-label="Code editor tools">
           <div class="editorBrand"><span class="liveDot" aria-hidden="true"></span><span><strong>MeetRoom Editor</strong><small>shared workspace</small></span></div>
-          <div class="context" aria-label="Current workspace"><b>Room code</b><span class="slash">/</span><span>live document</span></div>
+          <div class="context" aria-label="Current workspace"><span id="editorScope">Shared</span><span class="slash">/</span><b id="editorFile" class="editorFile">live.txt</b></div>
           <span class="toolDivider" aria-hidden="true"></span>
           <button id="filesBtn" title="Browse files on this computer">▤ Explorer</button>
           <div id="runGroup"><button id="runBtn" class="sm pri" title="Run code (Ctrl+Enter)">▶ Run</button><button id="stopBtn" class="sm" title="Stop the current run" disabled>■ Stop</button><span id="runStatus" role="status">Ready</span><span id="runCapability">Checking compiler…</span></div>
@@ -432,13 +433,13 @@ input[type=range]{padding:0}
           <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
           <button class="subtab" data-sub="console" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Console</button>
         </div>
-        <div id="etabs" class="hidden"></div>
+        <div id="etabs" aria-label="Open editor tabs"></div>
         <div id="stdinPanel"><label for="stdin"><span>Standard input</span><span>Up to 16 KiB · sent only when you run</span></label><textarea id="stdin" spellcheck="false" placeholder="Optional input for your program…"></textarea></div>
         <div id="codeBody" style="flex:1;min-height:0;display:flex;flex-direction:column">
           <div id="editorArea" style="flex:1;min-height:0;display:flex">
             <div id="editorRail" aria-label="Editor views">
-              <button id="railExplorer" class="on" title="Explorer" aria-label="Explorer">▤</button>
-              <button id="railSearch" title="Search in the current document (Ctrl+F)" aria-label="Search">⌕</button>
+              <button id="railExplorer" class="on" title="Explorer (Ctrl+Shift+E)" aria-label="Explorer" aria-keyshortcuts="Control+Shift+E">▤</button>
+              <button id="railSearch" title="Search in the current document (Ctrl+F)" aria-label="Search" aria-keyshortcuts="Control+F">⌕</button>
               <button id="railSource" title="Open the private local workspace" aria-label="Workspace">⑂</button>
               <span class="railSpacer"></span>
               <button id="railSettings" title="Open MeetRoom settings" aria-label="Settings">⚙</button>
@@ -855,6 +856,7 @@ function initMonaco() {
 function setLang() {
   if (!monModel) return;
   monaco.editor.setModelLanguage(monModel, LANGMAP[sharedLang] || 'plaintext'); runChecks();
+  updateEditorChrome();
   if (typeof updateHtmlPreview === 'function') updateHtmlPreview();
 }
 function applyRemoteToMonaco(ev) {
@@ -1478,6 +1480,14 @@ function curModel() { return mon.getModel(); }
 function activeFile() { return activeKey === 'live' ? null : (files.get(activeKey) || null); }
 
 /* ----- tabs ----- */
+function updateEditorChrome() {
+  const scope = $('editorScope'), file = $('editorFile');
+  if (!scope || !file) return;
+  const f = activeFile();
+  scope.textContent = activeKey === 'live' ? 'Shared' : ((ws && ws.name) || 'Workspace');
+  file.textContent = activeKey === 'live' ? 'live.' + (sharedLang || 'txt') : ((f && f.name) || 'untitled') + (f && f.dirty ? ' •' : '');
+  file.title = activeKey === 'live' ? 'Shared live document' : ((ws && ws.name) || 'Workspace') + ' / ' + ((f && f.name) || 'untitled');
+}
 function renderTabs() {
   const box = $('etabs'); box.innerHTML = '';
   const mk = (key, label, closable, dirty) => {
@@ -1489,8 +1499,9 @@ function renderTabs() {
   };
   mk('live', '👥 Live (shared)', false, false);
   tabOrder.forEach(k => { const f = files.get(k); mk(k, f.name, true, f.dirty); });
-  box.classList.toggle('hidden', !tabOrder.length);
+  box.classList.remove('hidden');
   $('saveBtn').classList.toggle('hidden', activeKey === 'live');
+  updateEditorChrome();
 }
 function showTab(key) {
   if (!mon) return;
@@ -1499,7 +1510,7 @@ function showTab(key) {
   if (key === 'live' || !files.has(key)) { activeKey = 'live'; mon.setModel(monModel); $('lang').value = sharedLang; }
   else { const f = files.get(key); mon.setModel(f.model); $('lang').value = f.lang; }
   if (viewStates[activeKey]) { try { mon.restoreViewState(viewStates[activeKey]); } catch (e) {} }
-  renderTabs(); renderTree(); runChecks(); status(); mon.focus();
+  renderTabs(); renderTree(); runChecks(); status(); updateEditorChrome(); mon.focus();
 }
 function closeTab(key) {
   const f = files.get(key); if (!f) return;
@@ -1688,6 +1699,7 @@ function setupExplorer() {
     $('statusLanguage').innerHTML = '<strong>' + label.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</strong>';
     if (isLive()) { sharedLang = v; ymeta.set('lang', v); }
     else { const f = activeFile(); if (f) { f.lang = v; monaco.editor.setModelLanguage(f.model, LANGMAP[v] || 'plaintext'); runChecks(); } }
+    updateEditorChrome();
   };
   $('copyCode').onclick = () => navigator.clipboard.writeText(curModel().getValue()).then(() => toast('Code copied'));
   $('dlCode').onclick = () => {
@@ -2635,12 +2647,20 @@ document.addEventListener('click', e => {
   if (e.target && e.target.id === 'runBtn') runCode();
 });
 document.addEventListener('keydown', e => {
+  const codePane = document.getElementById('codeP');
+  const inIde = codePane && codePane.classList.contains('on');
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p' && inIde) {
+    e.preventDefault(); if (mon) { mon.focus(); mon.trigger('meetroom', 'editor.action.quickCommand', null); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e' && inIde) {
+    e.preventDefault(); toggleExplorer(); return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && document.getElementById('codeP')?.classList.contains('on')) {
     e.preventDefault(); if (mon) { mon.focus(); mon.trigger('meetroom', 'workbench.action.quickOpen', null); }
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    const codePane = document.getElementById('codeP');
     if (codePane && codePane.classList.contains('on')) {
       e.preventDefault();
       runCode();

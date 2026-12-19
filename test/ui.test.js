@@ -82,3 +82,22 @@ test('HTML live preview opens in a separate synchronized tab without an internal
   assert.match(index, /if \(lang === 'html'\) \{ openLivePreviewTab\(\); showRunOutput\('Live HTML tab opened or updated\.'/);
   assert.match(index, /renderLivePreviewWindow\(code\)/);
 });
+
+test('IDE keeps an always-available shared tab and updates active-file breadcrumbs', () => {
+  assert.match(index, /id="etabs" aria-label="Open editor tabs"/);
+  assert.match(index, /mk\('live', '👥 Live \(shared\)', false, false\)/);
+  assert.match(index, /box\.classList\.remove\('hidden'\)/);
+  assert.match(index, /id="editorScope"/);
+  assert.match(index, /id="editorFile" class="editorFile"/);
+  assert.match(index, /function updateEditorChrome\(\)/);
+  assert.match(index, /scope\.textContent = activeKey === 'live' \? 'Shared'/);
+  assert.match(index, /file\.textContent = activeKey === 'live' \? 'live\.' \+ \(sharedLang \|\| 'txt'\)/);
+});
+
+test('IDE exposes standard Command Palette and Explorer keyboard shortcuts', () => {
+  assert.match(index, /aria-keyshortcuts="Control\+Shift\+E"/);
+  assert.match(index, /e\.ctrlKey \|\| e\.metaKey\) && e\.shiftKey && e\.key\.toLowerCase\(\) === 'p'/);
+  assert.match(index, /e\.preventDefault\(\); if \(mon\) \{ mon\.focus\(\); mon\.trigger\('meetroom', 'editor\.action\.quickCommand'/);
+  assert.match(index, /e\.ctrlKey \|\| e\.metaKey\) && e\.shiftKey && e\.key\.toLowerCase\(\) === 'e'/);
+  assert.match(index, /e\.preventDefault\(\); toggleExplorer\(\); return;/);
+});
