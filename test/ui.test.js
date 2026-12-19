@@ -61,7 +61,32 @@ test('IDE tab switches the room into a full-width editor workspace', () => {
 });
 
 test('entering IDE mode schedules Monaco layout recalculation', () => {
-  assert.match(index, /if \(ide\) \{\s*\$\('wideBtn'\)\.textContent = 'Shrink';\s*loadMonaco\(\);\s*if \(mon\) setTimeout\(\(\) => mon\.layout\(\), 0\);\s*\}/);
+  assert.match(index, /if \(ide\) \{\s*\$\('wideBtn'\)\.textContent = 'Shrink';\s*loadMonaco\(\);\s*if \(mon\) setTimeout\(\(\) => \{ mon\.layout\(\); splitMon && splitMon\.layout\(\); \}, 0\);\s*\}/);
+});
+
+test('IDE supports a focused split editor group for simultaneous files', () => {
+  assert.match(index, /id="splitBtn"[^>]*>Split editor/);
+  assert.match(index, /id="splitEditorPane" aria-label="Secondary editor group"/);
+  assert.match(index, /id="splitFileSelect" aria-label="File in secondary editor"/);
+  assert.match(index, /id="splitMonacoBox"/);
+  assert.match(index, /let monaco = null, mon = null, splitMon = null, monModel = null, splitKey = null, activePane = 'primary'/);
+  assert.match(index, /function setSplitOpen\(on\)/);
+  assert.match(index, /function setSplitFile\(key\)/);
+  assert.match(index, /activePane === 'secondary' && splitMon \? setSplitFile\(key\) : showTab\(key\)/);
+  assert.match(index, /splitMon\.setModel\(splitModelFor\(splitKey\)\)/);
+  assert.match(index, /mon\.layout\(\); splitMon && splitMon\.layout\(\)/);
+});
+
+test('Monaco language services expose syntax highlighting and completion in both panes', () => {
+  assert.match(index, /LANGMAP\[sharedLang\] \|\| 'plaintext'/);
+  assert.match(index, /monaco\.editor\.createModel\(text, LANGMAP\[lang\] \|\| 'plaintext'/);
+  assert.match(index, /monaco\.editor\.setModelLanguage\(monModel, LANGMAP\[sharedLang\] \|\| 'plaintext'\)/);
+  assert.match(index, /quickSuggestions: \{other: true, comments: false, strings: true\}/g);
+  assert.match(index, /snippetSuggestions: 'top'/g);
+  assert.match(index, /suggest: \{showSnippets: true, showWords: true, preview: true\}/g);
+  assert.match(index, /monaco\.languages\.registerCompletionItemProvider\('html'/);
+  assert.match(index, /Object\.keys\(SNIPPETS\)\.forEach\(code =>/);
+  assert.match(index, /splitMon\.onDidType\(/);
 });
 
 test('IDE uses a compact terminal action and a dedicated console panel', () => {

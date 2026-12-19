@@ -135,6 +135,8 @@ input[type=range]{padding:0}
 #codeTools .context .slash{opacity:.5}
 #codeTools .context .editorFile{max-width:24vw;overflow:hidden;text-overflow:ellipsis}
 #codeTools #copyCode,#codeTools #dlCode,#codeTools #stdinBtn{display:none}
+#splitBtn{background:transparent;border-color:var(--bd);color:var(--mut)}
+#splitBtn.on{background:var(--panel);border-color:var(--ac);color:var(--tx)}
 #room.ide-fullscreen #top,#room.ide-fullscreen #bar{display:none}
 #room.ide-fullscreen #main{position:fixed;inset:0;z-index:60}
 #room.ide-fullscreen #side,#room.ide-fullscreen #codeP{width:100%;max-width:none;height:100%}
@@ -205,6 +207,15 @@ input[type=range]{padding:0}
 #editorRail button.on{box-shadow:inset 2px 0 var(--ac)}
 #editorRail .railSpacer{flex:1}
 #monacoBox{min-width:0}
+#editorArea.split-open #monacoBox{flex:1;min-width:0}
+#splitEditorPane{display:none;flex:1;min-width:280px;flex-direction:column;border-left:1px solid var(--bd);background:var(--ed)}
+#splitEditorPane.on{display:flex}
+#splitEditorHeader{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 7px;border-bottom:1px solid var(--bd);background:var(--panel2);font-size:.76rem;color:var(--mut)}
+#splitEditorHeader strong{color:var(--tx);font-weight:500;white-space:nowrap}
+#splitFileSelect{min-width:0;flex:1;width:auto;padding:4px 7px;border-radius:6px;font-size:.76rem}
+#splitClose{padding:3px 7px;border:0;background:transparent;color:var(--mut);font-size:1rem}
+#splitClose:hover{color:var(--tx);background:var(--panel)}
+#splitMonacoBox{flex:1;min-height:0;min-width:0}
 #explorer{width:224px;flex:none;border-right:1px solid var(--bd);display:flex;flex-direction:column;background:var(--panel2);min-height:0}
 #exHead{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
 #exHead .sp{flex:1}
@@ -259,7 +270,7 @@ input[type=range]{padding:0}
 .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .sw.on{border-color:var(--tx)}
 .note{color:var(--mut);font-size:.82rem;padding:10px 0}
-@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}}
+@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}#editorArea.split-open{flex-direction:column}#splitEditorPane{min-width:0;min-height:220px;border-left:0;border-top:1px solid var(--bd)}}
 .solo #stage,.solo #tabs,.solo #copyBtn,.solo #count,.solo #hostBadge,.solo #wideBtn,.solo #bar button:not(.leave){display:none!important}
 .solo #side{width:100%!important;max-width:none!important;height:100%!important;border:0!important}
 .solo #bar{padding:8px}
@@ -428,7 +439,7 @@ input[type=range]{padding:0}
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
           <button id="cmdBtn" title="Command palette (F1)">⌘ Command Center</button>
-          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="wideBtn" title="Make the editor wider">Expand</button><button id="fullscreenBtn" class="sm" type="button" title="Toggle IDE fullscreen">Fullscreen</button>
+          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="splitBtn" class="sm" type="button" title="Split the editor to view another file">Split editor</button><button id="wideBtn" title="Make the editor wider">Expand</button><button id="fullscreenBtn" class="sm" type="button" title="Toggle IDE fullscreen">Fullscreen</button>
         </div>
         <!-- VS Code-style editor surfaces: source and console; HTML preview opens separately. -->
         <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewProject" type="button" title="Create a private multi-file starter project">＋ New project</button><button id="quickNewFile" type="button">＋ New file</button></div>
@@ -460,6 +471,10 @@ input[type=range]{padding:0}
               <div id="exFoot"><button id="exSend" class="sm" title="Replace the shared document with the open file">Send file to live doc</button><button id="exSaveLive" class="sm" title="Save the shared document as a file in your folder">Save live doc to folder</button></div>
             </div>
             <div id="monacoBox" style="flex:1;min-height:0">Open this tab to load the editor…</div>
+            <div id="splitEditorPane" aria-label="Secondary editor group">
+              <div id="splitEditorHeader"><strong>Split</strong><select id="splitFileSelect" aria-label="File in secondary editor"></select><button id="splitClose" type="button" title="Close split editor">×</button></div>
+              <div id="splitMonacoBox"></div>
+            </div>
             <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
           </div>
           <div id="consolePanel" aria-label="Console output"><div id="runSummary"><span>Run output</span><b id="runExit">—</b><span id="runTime">—</span><span id="runLimit"></span><span id="runMeta" title="Run diagnostics"></span><button id="copyOutputBtn" class="sm" type="button">Copy</button><button id="downloadOutputBtn" class="sm" type="button">Save</button></div><div id="outputPanel" role="status" aria-live="polite" aria-label="Code execution output" style="overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:10px;white-space:pre-wrap;resize:vertical"></div></div>
@@ -592,7 +607,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',Math.max(3200,t.length*55))}
 
 /* ---------- settings ---------- */
-let monaco = null, mon = null, monModel = null, monLoading = false, applyingRemote = false, sharedLang = 'txt';
+let monaco = null, mon = null, splitMon = null, monModel = null, splitKey = null, activePane = 'primary', monLoading = false, applyingRemote = false, sharedLang = 'txt';
 const THEMES = {
   midnight: {name:'Midnight', dark:true,  bg:'#0f1115', panel:'#181b22', panel2:'#20242d', tx:'#eceef2'},
   daylight: {name:'Daylight', dark:false, bg:'#f3f4f7', panel:'#ffffff', panel2:'#eef0f4', tx:'#16181d'},
@@ -853,10 +868,62 @@ function initMonaco() {
     curT = setTimeout(() => { if (!monModel || mon.getModel() !== monModel) return; broadcast({t:'cur', a: monModel.getOffsetAt(e.selection.getStartPosition()), b: monModel.getOffsetAt(e.selection.getEndPosition())}); }, 80);
     status();
   });
+  mon.onDidFocusEditorText(() => { activePane = 'primary'; $('splitEditorPane')?.classList.remove('focused'); });
   monaco.editor.onDidChangeMarkers(status);
   setLang(); runChecks(); status();
   setupEditorTools();
   Object.values(peers).forEach(drawCursor);
+}
+function splitModelFor(key) {
+  return key === 'live' ? monModel : (files.get(key) || {}).model || monModel;
+}
+function splitLabelFor(key) {
+  if (key === 'live') return 'Live (shared) · ' + (sharedLang || 'txt');
+  const f = files.get(key); return f ? f.name + (f.dirty ? ' •' : '') : 'Live (shared)';
+}
+function renderSplitChoices() {
+  const select = $('splitFileSelect'); if (!select) return;
+  const keys = ['live', ...tabOrder.filter(k => files.has(k))];
+  if (!keys.includes(splitKey)) splitKey = keys.find(k => k !== activeKey) || 'live';
+  select.innerHTML = '';
+  keys.forEach(key => { const o = document.createElement('option'); o.value = key; o.textContent = splitLabelFor(key); select.appendChild(o); });
+  select.value = splitKey;
+}
+function setSplitFile(key) {
+  if (!splitMon) return;
+  splitKey = files.has(key) || key === 'live' ? key : 'live';
+  splitMon.setModel(splitModelFor(splitKey));
+  renderSplitChoices();
+  setTimeout(() => splitMon && splitMon.layout(), 0);
+}
+function createSplitEditor() {
+  if (splitMon || !monaco) return;
+  const box = $('splitMonacoBox'); if (!box) return;
+  const workbenchTheme = WORKBENCH_THEMES[S.wtheme] ? S.wtheme : 'dark-modern';
+  splitMon = monaco.editor.create(box, {
+    model: splitModelFor(splitKey || 'live'), theme: editorThemeFor(workbenchTheme), automaticLayout: true,
+    fontSize: S.edFont, tabSize: +S.tab, insertSpaces: true, wordWrap: S.wrap ? 'on' : 'off',
+    minimap: {enabled: !!S.minimap}, lineNumbers: S.lineNums ? 'on' : 'off', bracketPairColorization: {enabled: true},
+    guides: {indentation: true, bracketPairs: true}, scrollBeyondLastLine: false, renderWhitespace: 'selection',
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', padding: {top: 8, bottom: 8},
+    smoothScrolling: true, 'semanticHighlighting.enabled': true, autoClosingBrackets: 'always', autoClosingQuotes: 'always',
+    autoClosingOvertype: 'always', autoSurround: 'languageDefined', autoIndent: 'full', formatOnType: !!S.formatOnType,
+    tabCompletion: 'on', snippetSuggestions: 'top', quickSuggestions: {other: true, comments: false, strings: true},
+    wordBasedSuggestions: 'allDocuments', parameterHints: {enabled: true}, linkedEditing: true, acceptSuggestionOnEnter: 'on',
+    suggest: {showSnippets: true, showWords: true, preview: true}, cursorBlinking: 'smooth', contextmenu: true,
+    folding: true, matchBrackets: 'always', renderLineHighlight: 'all', overviewRulerBorder: false,
+    scrollbar: {verticalScrollbarSize: 10, horizontalScrollbarSize: 10, alwaysConsumeMouseWheel: false}, fixedOverflowWidgets: true
+  });
+  splitMon.onDidType(txt => { if (S.suggestBrackets && txt.length === 1 && '([{'.includes(txt)) setTimeout(() => splitMon && splitMon.hasTextFocus() && splitMon.trigger('meetroom', 'editor.action.triggerSuggest', {}), 40); });
+  splitMon.onDidFocusEditorText(() => { activePane = 'secondary'; $('splitEditorPane').classList.add('focused'); });
+  renderSplitChoices();
+}
+function setSplitOpen(on) {
+  const area = $('editorArea'), pane = $('splitEditorPane'), button = $('splitBtn');
+  if (!area || !pane || !button) return;
+  area.classList.toggle('split-open', on); pane.classList.toggle('on', on); button.classList.toggle('on', on); button.textContent = on ? 'Close split' : 'Split editor';
+  if (on) { createSplitEditor(); renderSplitChoices(); setTimeout(() => { mon && mon.layout(); splitMon && splitMon.layout(); }, 60); }
+  else if (splitMon) { splitMon.setModel(null); splitMon.dispose(); splitMon = null; splitKey = null; setTimeout(() => mon && mon.layout(), 60); }
 }
 function setLang() {
   if (!monModel) return;
@@ -1506,10 +1573,12 @@ function renderTabs() {
   tabOrder.forEach(k => { const f = files.get(k); mk(k, f.name, true, f.dirty); });
   box.classList.remove('hidden');
   $('saveBtn').classList.toggle('hidden', activeKey === 'live');
+  renderSplitChoices();
   updateEditorChrome();
 }
 function showTab(key) {
   if (!mon) return;
+  activePane = 'primary';
   try { viewStates[activeKey] = mon.saveViewState(); } catch (e) {}
   activeKey = key;
   if (key === 'live' || !files.has(key)) { activeKey = 'live'; mon.setModel(monModel); $('lang').value = sharedLang; }
@@ -1522,19 +1591,20 @@ function closeTab(key) {
   if (f.dirty && !confirm(`"${f.name}" has unsaved changes. Close without saving?`)) return;
   const wasActive = activeKey === key;
   tabOrder = tabOrder.filter(k => k !== key);
+  if (splitKey === key) { splitKey = 'live'; if (splitMon) setSplitFile('live'); }
   if (wasActive) showTab(tabOrder[tabOrder.length - 1] || 'live');
   files.delete(key); delete viewStates[key]; f.model.dispose();
   renderTabs(); renderTree();
 }
 async function openFileNode(node) {
   const key = ws.kind + ':' + node.path;
-  if (files.has(key)) return showTab(key);
+  if (files.has(key)) return activePane === 'secondary' && splitMon ? setSplitFile(key) : showTab(key);
   try {
     const text = await ws.be.read(node), lang = langFromName(node.name);
     const model = monaco.editor.createModel(text, LANGMAP[lang] || 'plaintext', monaco.Uri.parse('inmemory://meetroom/' + Date.now() + '/' + encodeURIComponent(node.path)));
     const f = {key, name: node.name, node, be: ws.be, model, lang, savedVersion: model.getAlternativeVersionId(), dirty: false};
     model.onDidChangeContent(() => { const d = model.getAlternativeVersionId() !== f.savedVersion; if (d !== f.dirty) { f.dirty = d; renderTabs(); } scheduleChecks(); });
-    files.set(key, f); tabOrder.push(key); showTab(key);
+    files.set(key, f); tabOrder.push(key); activePane === 'secondary' && splitMon ? setSplitFile(key) : showTab(key);
   } catch (e) { toast(String(e && e.message || e)); }
 }
 async function saveActive() {
@@ -1727,6 +1797,9 @@ function setupExplorer() {
   $('exNewDir').onclick = () => createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || (ws && ws.root)), 'dir');
   $('exRefresh').onclick = async () => { if (!ws) return; try { await refreshNode(ws.root); } catch (e) { toast('Could not refresh.'); } renderTree(); };
   $('exSend').onclick = sendToLive; $('exSaveLive').onclick = saveLiveToFolder;
+  $('splitBtn').onclick = () => setSplitOpen(!$('splitEditorPane').classList.contains('on'));
+  $('splitClose').onclick = () => setSplitOpen(false);
+  $('splitFileSelect').onchange = e => { activePane = 'secondary'; setSplitFile(e.target.value); };
   $('lang').onchange = () => {
     const v = $('lang').value;
     const label = $('lang').options[$('lang').selectedIndex]?.textContent || v;
@@ -1741,6 +1814,7 @@ function setupExplorer() {
     a.href = URL.createObjectURL(new Blob([curModel().getValue()], {type: 'text/plain'}));
     a.download = f ? f.name : 'shared.' + ($('lang').value || 'txt'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
+  mon.addAction({id: 'meetroom.split', label: 'Toggle Split Editor', run: () => setSplitOpen(!$('splitEditorPane').classList.contains('on'))});
   mon.addAction({id: 'meetroom.brackets', label: 'Complete Missing Brackets', run: () => {
     const m = curModel(), lang = $('lang').value || 'txt', src = m.getValue(), fx = repairCode(src, lang);
     if (fx.added) { applyFormatted(src, fx.text); toast(`Added ${fx.added} missing ${lang === 'html' ? 'tag' : 'bracket'}${fx.added === 1 ? '' : 's'}.`); } else toast('No missing brackets found.');
@@ -1755,11 +1829,11 @@ $('cmdBtn').onclick = () => { if (!mon) return toast('The editor is still loadin
 $('quickNewProject').onclick = () => { toggleExplorer(true); createProject(); };
 $('quickNewFile').onclick = () => { toggleExplorer(true); if (!ws) return toast('Choose Open folder or use the browser workspace in Explorer.'); createIn(selNode && selNode.kind === 'dir' ? selNode : ((selNode && selNode.parent) || ws.root), 'file'); };
 $('nextProb').onclick = () => { if (!mon) return; mon.focus(); mon.trigger('meetroom', 'editor.action.marker.next', null); };
-$('wideBtn').onclick = () => { const w = $('side').classList.toggle('wide'); $('wideBtn').textContent = w ? 'Shrink' : 'Expand'; if (mon) setTimeout(() => mon.layout(), 50); };
+$('wideBtn').onclick = () => { const w = $('side').classList.toggle('wide'); $('wideBtn').textContent = w ? 'Shrink' : 'Expand'; if (mon) setTimeout(() => { mon.layout(); splitMon && splitMon.layout(); }, 50); };
 function setIdeFullscreen(on) {
   $('room').classList.toggle('ide-fullscreen', on);
   $('fullscreenBtn').textContent = on ? 'Exit fullscreen' : 'Fullscreen';
-  if (mon) setTimeout(() => mon.layout(), 60);
+  if (mon) setTimeout(() => { mon.layout(); splitMon && splitMon.layout(); }, 60);
 }
 $('fullscreenBtn').onclick = async () => {
   const on = !$('room').classList.contains('ide-fullscreen');
@@ -2248,7 +2322,7 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   const ide = b.dataset.p === 'codeP';
   $('main').classList.toggle('ide-main', ide);
   $('side').classList.toggle('wide', ide);
-  if (ide) { $('wideBtn').textContent = 'Shrink'; loadMonaco(); if (mon) setTimeout(() => mon.layout(), 0); }
+  if (ide) { $('wideBtn').textContent = 'Shrink'; loadMonaco(); if (mon) setTimeout(() => { mon.layout(); splitMon && splitMon.layout(); }, 0); }
 });
 function addMsg(who, text, me) {
   const d = document.createElement('div'); d.className = 'msg' + (me ? ' me' : '');
@@ -2457,7 +2531,7 @@ function showCodeSub(sub) {
   if (consolePanel) consolePanel.classList.toggle('on', sub === 'console');
   if (terminalPane) terminalPane.style.display = sub === 'terminal' ? 'flex' : 'none';
   if (sub === 'terminal') initMeetroomTerminal();
-  if (sub === 'code' && mon) setTimeout(() => mon.layout(), 50);
+  if (sub === 'code' && mon) setTimeout(() => { mon.layout(); splitMon && splitMon.layout(); }, 50);
 }
 
 document.addEventListener('click', e => {
