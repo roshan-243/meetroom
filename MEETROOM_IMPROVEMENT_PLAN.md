@@ -6,6 +6,12 @@
 
 **Current baseline:** `main` at `e21a88f` (`Final: original app + working Terminal tab + Vercel Sandbox for all languages`)
 
+## Verification update — 2026-12-18
+
+The earlier review below is retained as roadmap history, but several statements were stale when rechecked against the current `main` branch. The repository now has a committed `package-lock.json`, GitHub Actions CI, 16 passing Node tests, API syntax checks, and zero findings from `npm audit --omit=dev`. The runner already validates supported languages, stdin, project paths, project size, output size, and request IDs.
+
+This iteration additionally makes Judge0 opt-in instead of silently defaulting to the public service, validates token request shape/content type/body size, and adds explicit fail-closed rate-limit behavior through `RATE_LIMIT_FAIL_CLOSED=true`. The remaining architectural and room-admission work below is still open; see `REPOSITORY_AUDIT.md` for the verified current findings and limitations.
+
 ## Executive assessment
 
 MeetRoom is a strong feature-rich prototype: it combines LiveKit meetings, screen sharing, chat, direct file transfer, collaborative editing, local file workspaces, host controls, PWA support, and an in-browser/remote code runner. The main limitation is maintainability and trust-boundary hardening rather than feature breadth.

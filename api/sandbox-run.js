@@ -16,9 +16,10 @@ export const maxDuration = 60;
 const PER_IP_PER_HOUR = Number(process.env.SANDBOX_PER_IP_PER_HOUR) || 10;
 const GLOBAL_PER_HOUR = Number(process.env.SANDBOX_GLOBAL_PER_HOUR) || 500;
 const MAX_BODY_BYTES = 320 * 1024;
-// Judge0 CE is the default fallback for mapped languages. Deployments can
-// override it with a private/self-hosted endpoint through JUDGE0_URL.
-const JUDGE0_URL = process.env.JUDGE0_URL || 'https://ce.judge0.com';
+// A Judge0 endpoint is opt-in. Never send source code to a public service
+// implicitly; deployments that want Judge0 should configure an approved,
+// preferably private endpoint through JUDGE0_URL.
+const JUDGE0_URL = String(process.env.JUDGE0_URL || '').replace(/\/$/, '');
 const JUDGE0_TOKEN = process.env.JUDGE0_TOKEN || '';
 const IS_PUBLIC_JUDGE0 = JUDGE0_URL === 'https://ce.judge0.com';
 
@@ -259,6 +260,7 @@ export default async function handler(req, res) {
       durationMs: Math.round(performance.now() - startedAt),
     });
   } catch (error) {
+    if (error && error.code === 'RATE_LIMIT_UNAVAILABLE') return fail(503, 'The code runner is temporarily unavailable.');
     console.error('sandbox-run failed', { requestId, error: error?.message || String(error) });
     return fail(503, 'Sandbox execution is unavailable. Check Vercel Sandbox authentication and image configuration.');
   }

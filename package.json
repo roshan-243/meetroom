@@ -10,7 +10,7 @@
     "dev": "vercel dev",
     "start": "echo 'Deploy to Vercel'",
     "test": "node --test",
-    "check": "npm test && node --check api/token.js && node --check api/feedback.js && node --check api/sandbox-run.js && node --check api/sandbox-capabilities.js && node --check lib/ratelimit.js"
+    "check": "npm test && node --check api/token.js && node --check api/feedback.js && node --check api/assistant.js && node --check api/sandbox-run.js && node --check api/sandbox-capabilities.js && node --check api/room-lease.js && node --check api/livekit-webhook.js && node --check lib/ratelimit.js && node --check lib/room-admission.js"
   },
   "dependencies": {
     "@vercel/sandbox": "^5.2.0",

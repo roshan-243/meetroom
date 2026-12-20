@@ -44,6 +44,7 @@ module.exports = async (req, res) => {
     if (!r.ok) { console.error('mail provider error', r.status); return res.status(502).json({ error: 'Could not send right now.' }); }
     res.json({ ok: true });
   } catch (e) {
+    if (e && e.code === 'RATE_LIMIT_UNAVAILABLE') return res.status(503).json({ error: 'Feedback is temporarily unavailable.' });
     console.error(e);
     res.status(500).json({ error: 'Could not send right now.' });
   }

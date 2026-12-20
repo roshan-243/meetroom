@@ -27,23 +27,49 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 ## Environment Variables (set in Vercel)
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
+- Configure the LiveKit webhook URL as `https://<your-domain>/api/livekit-webhook`; it uses the same `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` for signed webhook verification.
+- `OPENROUTER_API_KEY` (optional; server-side only, enables the floating MeetRoom Assistant)
+- `OPENROUTER_MODEL` (optional, default `openrouter/free`)
+- `OPENROUTER_SITE_URL` and `OPENROUTER_APP_NAME` (optional OpenRouter attribution headers)
+- `ASSISTANT_PER_IP_PER_HOUR` and `ASSISTANT_GLOBAL_PER_HOUR` (optional assistant limits)
 - `FEEDBACK_TO`
 - `RESEND_API_KEY` (optional, for feedback emails)
 - `FEEDBACK_FROM` (optional)
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (strongly recommended for distributed rate limits)
+- `RATE_LIMIT_FAIL_CLOSED` (recommended: `true` in production so protected endpoints stop safely if Upstash is unavailable)
 - `SANDBOX_PER_IP_PER_HOUR` (optional, default `10`)
 - `SANDBOX_GLOBAL_PER_HOUR` (optional, default `500`)
-- `JUDGE0_URL` (optional, defaults to the public Judge0 CE endpoint; use a private/self-hosted endpoint for private source code)
+- `JUDGE0_URL` (optional, opt-in; use an approved private/self-hosted endpoint if external execution is enabled)
 - `JUDGE0_TOKEN` (optional, for Judge0 installations that require authentication)
 - `SANDBOX_COMPILER_IMAGE` (optional for Go, Rust, Java, C, C++, and TypeScript; must be a Vercel Container Registry image such as `vcr.vercel.com/team/project/compiler:latest`)
 
+## Room admission and capacity
+
+Room creation and joining use the configured Upstash Redis store for server-authoritative admission. A room record expires after six hours, and each participant receives a short-lived admission lease that is renewed while connected. Capacity is enforced atomically before a LiveKit token is issued, so concurrent joins cannot consume more than the configured 10 participant slots. The frontend releases leases when leaving and renews them periodically through `/api/room-lease`.
+
+Upstash Redis is required for this admission path; without it, room creation and joining fail safely rather than falling back to instance-local memory. `RATE_LIMIT_FAIL_CLOSED=true` is still recommended so rate limits also fail safely when the distributed store is unavailable.
+
+Admission leases authorize a room session, not a durable person identity. Anonymous users can still clear browser state or use another device. Cross-device bans require an authenticated or invite-bound identity and are not claimed by the current implementation.
+
+LiveKit `participant_left` and `participant_connection_aborted` webhooks atomically remove matching admission leases by participant identity, so capacity is normally freed immediately after LiveKit delivery. `room_finished` removes the room's admission keys. Webhook delivery is asynchronous and can be delayed or retried; lease expiry remains the fallback, and reconciliation is idempotent. Invalid signatures are rejected, while temporary Redis failures return `503` for provider retry.
+
+## MeetRoom Assistant
+
+When `OPENROUTER_API_KEY` is configured, the floating **Ask MeetRoom AI** panel provides an optional server-mediated assistant for MeetRoom help, troubleshooting, agendas, programming concepts, and user-submitted questions. The browser keeps conversation history only for the current page session and sends only messages explicitly submitted in the assistant. It does not automatically read room media, chat, files, editor contents, transcripts, or recordings, and it cannot execute code or perform meeting actions. If the key is absent, the endpoint returns a clear configuration message and the rest of MeetRoom remains usable.
+
+OpenRouter usage is subject to the selected model's availability, limits, and data policies. Review the model/provider terms before enabling it for sensitive content. Live transcription and meeting recording are not implemented; the assistant will not claim to summarize audio that was never supplied.
+
+## HeyGen tutorial videos
+
+The current release does not generate videos automatically or require a paid HeyGen feature. Recommended reusable videos are: MeetRoom welcome; creating and joining a room; sharing screens and files; using the collaborative editor; and using the IDE and terminal. After manually creating them on the available HeyGen tier, host the exported MP4/WebM and caption files on the existing static host or another approved free host, then add responsive `<video controls>` cards to the tutorial page. Placeholder URLs should remain clearly labeled until real assets are supplied.
+
 ## Code runner safety
 
-The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. It is still an anonymous public execution service: configure the distributed Upstash limiter in production and monitor usage before enabling it for large audiences.
+The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. Judge0 is not contacted unless `JUDGE0_URL` is explicitly configured; this prevents private source code from being sent to a public provider by default. The runner remains an anonymous public execution service: configure the distributed Upstash limiter and `RATE_LIMIT_FAIL_CLOSED=true` in production, and monitor usage before enabling it for large audiences.
 
 The runner also accepts an optional bounded project manifest for multi-file runs: send `files` as a relative-path-to-source object (maximum 16 files and 256 KiB total) and `entrypoint` as one of those paths. Paths cannot be absolute, traverse parent directories, or contain backslashes. Go projects run all Go sources, Java compiles all Java sources, and C/C++ compile all matching sources; the single-file `{ language, code, stdin }` contract remains supported.
 
-The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses the bounded Judge0 fallback, HTML uses a live sandboxed preview while you type and can open in a separate live browser tab, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL, TypeScript, Go, Rust, Java, C++, and C use Judge0 by default, or the configured Vercel Sandbox compiler image when a valid VCR image is supplied. The run panel shows exit code, total time, provider timing, a request ID for support, and offers copy/save output controls.
+The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses the bounded sandbox runner, HTML uses a live sandboxed preview while you type and can open in a separate live browser tab, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL, TypeScript, Go, Rust, Java, C++, and C use the configured Judge0 endpoint when enabled, or the configured Vercel Sandbox compiler image. The run panel shows exit code, total time, provider timing, a request ID for support, and offers copy/save output controls.
 
 The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR for external consumers. GHCR images cannot be passed directly as the `image` value to `@vercel/sandbox`; Vercel Sandbox resolves images through Vercel Container Registry. For a custom Vercel Sandbox compiler image, publish it to VCR and set this Vercel production variable:
 
@@ -83,8 +109,8 @@ npm run check
 ## Project Structure
 - `index.html` — Main application (UI + client logic)
 - `tutorial.html` — Tutorial / help page
-- `api/` — Serverless functions
-- `lib/` — Shared validation and rate-limiting helpers
+- `api/` — Serverless functions, including token admission, lease renewal/release, and LiveKit webhook reconciliation
+- `lib/` — Shared validation, rate-limiting, and atomic room-admission helpers
 - `test/` — Node unit tests
 - `.github/workflows/ci.yml` — Automated checks
 - `sw.js` — Service worker for PWA
@@ -93,7 +119,7 @@ npm run check
 - `assets/` — Logo and app icons
 
 ## License & Copyright
-**Copyright © 2026 Roshan.s (laue-243). All Rights Reserved.**
+**Copyright © 2026 Roshan.s (roshan-243). All Rights Reserved.**
 
 This project is proprietary. All source code, logic, and assets are the exclusive intellectual property of the author. Unauthorized copying, downloading, modifying, or using this code for personal, academic, or any other purposes is strictly prohibited.
 

@@ -155,3 +155,16 @@ test('IDE keeps secondary actions in the rail or command palette to avoid toolba
   assert.match(index, /id="railSource"/);
   assert.match(index, /editor\.action\.quickCommand/);
 });
+
+test('AI assistant has accessible controls and session-only submission wiring', () => {
+  const launch = element('aiLaunch');
+  const panel = element('aiPanel');
+  const input = element('aiInput');
+  assert.match(launch, /aria-controls=["']aiPanel["']/);
+  assert.match(launch, /aria-expanded=["']false["']/);
+  assert.match(panel, /role=["']dialog["']/);
+  assert.match(input, /aria-label=["']Ask MeetRoom Assistant["']/);
+  assert.match(index, /fetch\('\/api\/assistant'/);
+  assert.match(index, /aiHistory\.slice\(-12\)/);
+  assert.match(index, /does\s+not\s+read the room, microphone, camera, editor, or chat automatically/);
+});

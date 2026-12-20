@@ -253,6 +253,20 @@ input[type=range]{padding:0}
 #bar button.sharing{background:var(--ok);border-color:var(--ok);color:#fff}
 #bar .leave{background:var(--red);border-color:var(--red);color:#fff}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 14px;border-radius:10px;font-size:.85rem;display:none;z-index:50;max-width:90vw;text-align:center}
+#aiLaunch{position:fixed;right:18px;bottom:18px;z-index:35;border-radius:999px;box-shadow:0 8px 28px #0005;background:var(--ac);border-color:var(--ac);color:#fff;font-weight:650}
+#aiPanel{position:fixed;right:18px;bottom:72px;z-index:36;width:min(390px,calc(100vw - 24px));height:min(580px,calc(100vh - 96px));display:none;flex-direction:column;background:var(--panel);border:1px solid var(--bd);border-radius:16px;box-shadow:0 18px 55px #0008;overflow:hidden}
+#aiPanel.on{display:flex}
+#aiHead{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid var(--bd);background:var(--panel2)}
+#aiHead strong{flex:1}#aiHead small{color:var(--mut);font-weight:400;font-size:.75rem}
+#aiClose{padding:4px 8px}
+#aiMessages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
+.aiMsg{max-width:92%;padding:8px 10px;border-radius:12px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere}
+.aiMsg.user{align-self:flex-end;background:var(--me)}.aiMsg.assistant{align-self:flex-start}.aiMsg small{display:block;color:var(--mut);font-size:.7rem;margin-bottom:3px}
+#aiStatus{min-height:18px;padding:0 12px;color:var(--mut);font-size:.78rem}#aiStatus.err{color:#ff8a8d}
+#aiForm{display:flex;gap:7px;padding:10px;border-top:1px solid var(--bd)}
+#aiInput{min-height:42px;max-height:110px;resize:vertical;flex:1;background:var(--panel2);border:1px solid var(--bd);border-radius:10px;padding:9px}
+#aiForm button{align-self:flex-end}.aiCopy{float:right;padding:2px 6px!important;font-size:.72rem!important;margin-top:-3px}
+@media(max-width:760px){#aiLaunch{right:12px;bottom:12px}#aiPanel{right:12px;bottom:62px;height:min(560px,calc(100vh - 78px))}}
 
 /* settings modal */
 #modal{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:12px;z-index:40}
@@ -573,6 +587,13 @@ input[type=range]{padding:0}
   </div>
 </div>
 <div id="toast"></div>
+<button id="aiLaunch" type="button" aria-controls="aiPanel" aria-expanded="false">Ask MeetRoom AI</button>
+<section id="aiPanel" role="dialog" aria-labelledby="aiTitle" aria-modal="false">
+  <div id="aiHead"><strong id="aiTitle">MeetRoom Assistant</strong><small>AI-generated</small><button id="aiClose" class="sm" type="button" aria-label="Close MeetRoom Assistant">Close</button></div>
+  <div id="aiMessages" aria-live="polite"><div class="aiMsg assistant"><small>MeetRoom Assistant</small>Ask me about rooms, chat, files, the editor, IDE tools, agendas, or programming concepts. I cannot access or record your meeting.</div></div>
+  <div id="aiStatus" role="status"></div>
+  <form id="aiForm"><textarea id="aiInput" maxlength="4000" placeholder="Ask a question…" aria-label="Ask MeetRoom Assistant" rows="2"></textarea><button class="pri" type="submit">Send</button></form>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.0/dist/livekit-client.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
@@ -596,6 +617,7 @@ const yOffline = !!Y.__stub;
 const MAX = 10;                      // 1 host + 9 guests
 const LK_URL = 'wss://meetroom-3kaw5rtb.livekit.cloud';   // your LiveKit Cloud project
 const TOKEN_URL = '/api/token';                           // Vercel function that signs join tokens
+const LEASE_URL = '/api/room-lease';                      // durable room admission lease
 const FCHUNK = 15000;                                     // file piece size sent through LiveKit streams
 const FEEDBACK_URL = '/api/feedback';   // server function that emails the site owner (address kept in Vercel settings)
 const MAX_FILE = 2 * 1024 * 1024 * 1024;   // 2 GB
@@ -673,6 +695,7 @@ function beep(f = 660, d = .12) {
 
 /* ---------- state ---------- */
 let peer = null, code = '', myName = '', isHost = false, peerSeq = 0;   // peer = the LiveKit room
+let admissionIdentity = '', admissionLease = '', admissionTimer = null;
 const ignored = new Set();   // identities we no longer listen to (removed or banned)
 let lkMic = null, lkCam = null, lkScreen = null;
 const peers = {};   // id -> {slot,isHost,name,mic,cam,hello,conn,connInit,call,stream,tile}
@@ -1966,23 +1989,27 @@ async function start(c, create) {
   let room = null;
   try {
     const identity = myCid + rid(6, 'abcdefghijklmnopqrstuvwxyz0123456789');
+    admissionIdentity = identity;
     const body = {name: myName, identity};
     if (create) body.create = true;
-    else { body.room = c; const hk = lsGet('mr_hostkey_' + c); if (hk) body.hostKey = hk; }
+    else { body.room = c; const hk = lsGet('mr_hostkey_' + c); if (hk) body.hostKey = hk; let priorLease = ''; try { priorLease = sessionStorage.getItem('mr_admission_' + c) || ''; } catch (e) {} if (priorLease) body.admissionLease = priorLease; }
     const r = await fetch(TOKEN_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.token) throw new Error(j.error || 'token request failed');
+    if (!r.ok || !j.token || !j.admissionLease) throw new Error(j.error || 'Room admission failed.');
     code = j.room; isHost = !!j.isHost;
     if (j.hostKey) lsSet('mr_hostkey_' + code, j.hostKey);
+    admissionLease = j.admissionLease;
+    try { sessionStorage.setItem('mr_admission_' + code, admissionLease); } catch (e) {}
     if (isHost) { try { bans = JSON.parse(lsGet('mr_bans_' + code) || '{}'); } catch (e) { bans = {}; } bannedSet = new Set(Object.keys(bans)); }
     room = new LivekitClient.Room({dynacast: true});
     peer = room; wireRoom(room);
     await room.connect(LK_URL, j.token);
-    if (room.remoteParticipants.size >= MAX) throw 'full';
+    startAdmissionRenewal();
   } catch (e) {
     const r0 = room; peer = null; try { r0 && r0.disconnect(); } catch (x) {}
+    releaseAdmissionLease();
     stopLocal();
-    return lobbyMsg(e === 'full' ? 'This room is full (10 people).' : 'Could not connect (' + (e && e.message || e) + ').');
+    return lobbyMsg('Could not connect (' + (e && e.message || e) + ').');
   }
   lobbyMsg('');
   $('lobby').classList.add('hidden'); $('room').classList.remove('hidden');
@@ -1997,6 +2024,25 @@ async function start(c, create) {
   updateCount(); renderPeople(); applySettings();
   sys(isHost ? 'Room ' + code + ' created. Share the invite link. You are the host.' : 'You joined room ' + code + '.');
   room.remoteParticipants.forEach(addRemote);
+}
+function startAdmissionRenewal() {
+  clearInterval(admissionTimer);
+  admissionTimer = setInterval(async () => {
+    if (!peer || !admissionLease) return;
+    try {
+      const r = await fetch(LEASE_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operation: 'renew', room: code, identity: admissionIdentity, admissionLease})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { if (r.status === 410) leaveRoom('Your room admission expired. Please rejoin.'); else toast(j.error || 'Room admission renewal failed.'); return; }
+      if (j.admissionLease) admissionLease = j.admissionLease;
+    } catch (e) { toast('Room admission could not be renewed.'); }
+  }, 30_000);
+}
+function releaseAdmissionLease() {
+  clearInterval(admissionTimer); admissionTimer = null;
+  if (!admissionLease || !code || !admissionIdentity) return;
+  try { fetch(LEASE_URL, {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operation: 'release', room: code, identity: admissionIdentity, admissionLease})}).catch(() => {}); } catch (e) {}
+  try { sessionStorage.removeItem('mr_admission_' + code); } catch (e) {}
+  admissionLease = '';
 }
 async function publishLocal() {
   const LK = window.LivekitClient, lp = peer.localParticipant;
@@ -2137,7 +2183,7 @@ function wireRoom(room) {
   });
   room.on(RE.DataReceived, (payload, part) => { if (!part) return; addRemote(part); handleRaw(part.identity, payload); });
   room.on(RE.Reconnecting, () => toast('Connection lost. Reconnecting…'));
-  room.on(RE.Reconnected, () => { toast('Reconnected.'); announceState(); });
+  room.on(RE.Reconnected, () => { toast('Reconnected.'); announceState(); if (admissionLease) fetch(LEASE_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({operation: 'renew', room: code, identity: admissionIdentity, admissionLease})}).catch(() => {}); });
   room.on(RE.Disconnected, () => { if (peer === room) leaveRoom('You were disconnected from the room.'); });
   room.registerByteStreamHandler('msg', async (reader, info) => {
     try { handleRaw(info.identity, catBytes(await reader.readAll())); } catch (e) { console.warn(e); }
@@ -2327,6 +2373,7 @@ function stopShare() {
 $('copyBtn').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + '#' + code).then(() => toast('Invite link copied'));
 function leaveRoom(msg) {
   const r = peer; peer = null;
+  releaseAdmissionLease();
   Object.keys(peers).forEach(id => dropPeer(id, true));
   try { r && r.disconnect(); } catch (e) {}
   stopLocal();
@@ -2778,6 +2825,52 @@ $('copyOutputBtn').onclick = copyRunOutput;
 $('downloadOutputBtn').onclick = downloadRunOutput;
 $('lang').addEventListener('change', loadCompilerCapabilities);
 loadCompilerCapabilities();
+
+/* The assistant only sends messages explicitly submitted in this panel. It does
+   not read the room, microphone, camera, editor, or chat automatically. */
+const aiHistory = [];
+function addAiMessage(role, content) {
+  const wrap = document.createElement('div');
+  wrap.className = `aiMsg ${role}`;
+  const label = document.createElement('small');
+  label.textContent = role === 'user' ? 'You' : 'MeetRoom Assistant';
+  wrap.appendChild(label);
+  const text = document.createElement('span');
+  text.textContent = content;
+  wrap.appendChild(text);
+  if (role === 'assistant') {
+    const copy = document.createElement('button');
+    copy.type = 'button'; copy.className = 'sm aiCopy'; copy.textContent = 'Copy';
+    copy.setAttribute('aria-label', 'Copy assistant response');
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(content); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy'; }, 1200); } catch (_) { toast('Could not copy the response.'); } };
+    wrap.appendChild(copy);
+  }
+  $('aiMessages').appendChild(wrap);
+  $('aiMessages').scrollTop = $('aiMessages').scrollHeight;
+}
+function setAiStatus(text, error) { $('aiStatus').textContent = text || ''; $('aiStatus').classList.toggle('err', !!error); }
+function toggleAi(open) {
+  const on = open === undefined ? !$('aiPanel').classList.contains('on') : open;
+  $('aiPanel').classList.toggle('on', on); $('aiLaunch').setAttribute('aria-expanded', String(on));
+  if (on) setTimeout(() => $('aiInput').focus(), 0);
+}
+$('aiLaunch').onclick = () => toggleAi();
+$('aiClose').onclick = () => toggleAi(false);
+$('aiForm').onsubmit = async e => {
+  e.preventDefault();
+  const input = $('aiInput'), question = input.value.trim();
+  if (!question || $('aiForm').dataset.busy === '1') return;
+  $('aiForm').dataset.busy = '1'; input.value = ''; addAiMessage('user', question); aiHistory.push({role: 'user', content: question});
+  $('aiForm').querySelector('button[type="submit"]').disabled = true; setAiStatus('Thinking…');
+  try {
+    const res = await fetch('/api/assistant', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: aiHistory.slice(-12)})});
+    const raw = await res.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+    if (!res.ok) throw new Error(data.error || `Assistant unavailable (${res.status})`);
+    const answer = String(data.answer || '').trim(); if (!answer) throw new Error('The assistant returned no answer.');
+    aiHistory.push({role: 'assistant', content: answer}); addAiMessage('assistant', answer); setAiStatus('');
+  } catch (err) { setAiStatus(err.message || 'The assistant is unavailable.', true); }
+  finally { $('aiForm').dataset.busy = '0'; $('aiForm').querySelector('button[type="submit"]').disabled = false; input.focus(); }
+};
 
 document.addEventListener('click', e => {
   if (e.target && e.target.id === 'runBtn') runCode();
