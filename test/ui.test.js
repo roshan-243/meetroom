@@ -164,7 +164,11 @@ test('AI assistant has accessible controls and session-only submission wiring', 
   assert.match(launch, /aria-expanded=["']false["']/);
   assert.match(panel, /role=["']dialog["']/);
   assert.match(input, /aria-label=["']Ask MeetRoom Assistant["']/);
+  assert.match(index, /id="aiCodeContext" type="checkbox"/);
+  assert.match(index, /Include current shared code \(read-only\)/);
   assert.match(index, /fetch\('\/api\/assistant'/);
   assert.match(index, /aiHistory\.slice\(-12\)/);
+  assert.match(index, /readOnlySharedCodeContext\(\)/);
+  assert.match(index, /code\.slice\(0, limit\)/);
   assert.match(index, /does\s+not\s+read the room, microphone, camera, editor, or chat automatically/);
 });

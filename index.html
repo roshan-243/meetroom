@@ -266,6 +266,7 @@ input[type=range]{padding:0}
 #aiForm{display:flex;gap:7px;padding:10px;border-top:1px solid var(--bd)}
 #aiInput{min-height:42px;max-height:110px;resize:vertical;flex:1;background:var(--panel2);border:1px solid var(--bd);border-radius:10px;padding:9px}
 #aiForm button{align-self:flex-end}.aiCopy{float:right;padding:2px 6px!important;font-size:.72rem!important;margin-top:-3px}
+#aiOptions{padding:0 12px 8px;color:var(--mut);font-size:.76rem}#aiOptions label{display:flex;align-items:center;gap:7px}#aiOptions input{width:auto}
 @media(max-width:760px){#aiLaunch{right:12px;bottom:12px}#aiPanel{right:12px;bottom:62px;height:min(560px,calc(100vh - 78px))}}
 
 /* settings modal */
@@ -592,6 +593,7 @@ input[type=range]{padding:0}
   <div id="aiHead"><strong id="aiTitle">MeetRoom Assistant</strong><small>AI-generated</small><button id="aiClose" class="sm" type="button" aria-label="Close MeetRoom Assistant">Close</button></div>
   <div id="aiMessages" aria-live="polite"><div class="aiMsg assistant"><small>MeetRoom Assistant</small>Ask me about rooms, chat, files, the editor, IDE tools, agendas, or programming concepts. I cannot access or record your meeting.</div></div>
   <div id="aiStatus" role="status"></div>
+  <div id="aiOptions"><label><input id="aiCodeContext" type="checkbox"> Include current shared code (read-only)</label></div>
   <form id="aiForm"><textarea id="aiInput" maxlength="4000" placeholder="Ask a question…" aria-label="Ask MeetRoom Assistant" rows="2"></textarea><button class="pri" type="submit">Send</button></form>
 </section>
 
@@ -2849,6 +2851,17 @@ function addAiMessage(role, content) {
   $('aiMessages').scrollTop = $('aiMessages').scrollHeight;
 }
 function setAiStatus(text, error) { $('aiStatus').textContent = text || ''; $('aiStatus').classList.toggle('err', !!error); }
+function readOnlySharedCodeContext() {
+  let code = '', language = ($('lang') && $('lang').value) || 'txt';
+  try {
+    const model = typeof curModel === 'function' ? curModel() : null;
+    code = model ? model.getValue() : (ytext ? ytext.toString() : '');
+    language = (typeof sharedLang !== 'undefined' && sharedLang) || language;
+  } catch (_) { code = ytext ? ytext.toString() : ''; }
+  if (!code) return '';
+  const limit = 12000;
+  return `[language: ${language}]\n${code.slice(0, limit)}${code.length > limit ? '\n[truncated at 12,000 characters]' : ''}`;
+}
 function toggleAi(open) {
   const on = open === undefined ? !$('aiPanel').classList.contains('on') : open;
   $('aiPanel').classList.toggle('on', on); $('aiLaunch').setAttribute('aria-expanded', String(on));
@@ -2863,7 +2876,8 @@ $('aiForm').onsubmit = async e => {
   $('aiForm').dataset.busy = '1'; input.value = ''; addAiMessage('user', question); aiHistory.push({role: 'user', content: question});
   $('aiForm').querySelector('button[type="submit"]').disabled = true; setAiStatus('Thinking…');
   try {
-    const res = await fetch('/api/assistant', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: aiHistory.slice(-12)})});
+    const context = $('aiCodeContext').checked ? readOnlySharedCodeContext() : '';
+    const res = await fetch('/api/assistant', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: aiHistory.slice(-12), ...(context ? {context} : {})})});
     const raw = await res.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
     if (!res.ok) throw new Error(data.error || `Assistant unavailable (${res.status})`);
     const answer = String(data.answer || '').trim(); if (!answer) throw new Error('The assistant returned no answer.');

@@ -22,7 +22,7 @@ test('assistant rejects missing OpenRouter configuration safely', async () => {
 test('assistant validates message shape and size', () => {
   assert.throws(() => handler._test.validateMessages([]), /non-empty/);
   assert.throws(() => handler._test.validateMessages([{role: 'system', content: 'x'}]), /user or assistant/);
-  assert.throws(() => handler._test.validateContext('x'.repeat(6001)), /too large/);
+  assert.throws(() => handler._test.validateContext('x'.repeat(12001)), /too large/);
 });
 
 test('assistant returns the provider answer without exposing the API key', async () => {
@@ -35,11 +35,13 @@ test('assistant returns the provider answer without exposing the API key', async
     return {ok: true, status: 200, text: async () => JSON.stringify({choices: [{message: {content: 'Use the room code to invite others.'}}]})};
   };
   const response = responseCapture();
-  await handler(request({messages: [{role: 'user', content: 'How do I invite people?'}]}), response);
+  await handler(request({messages: [{role: 'user', content: 'Explain this code.'}], context: '[language: js]\nconst answer = 42;'}), response);
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.answer, 'Use the room code to invite others.');
   assert.equal(upstreamRequest.url, 'https://openrouter.ai/api/v1/chat/completions');
   assert.match(upstreamRequest.options.headers.Authorization, /server-only-test-key/);
+  assert.match(upstreamRequest.options.body, /Read-only code context explicitly provided by the user/);
+  assert.match(upstreamRequest.options.body, /const answer = 42/);
   assert.doesNotMatch(JSON.stringify(response.body), /server-only-test-key/);
   global.fetch = oldFetch;
   if (oldKey === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = oldKey;
