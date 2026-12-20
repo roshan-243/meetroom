@@ -256,6 +256,14 @@ input[type=range]{padding:0}
 #aiLaunch{position:fixed;right:18px;bottom:18px;z-index:35;border-radius:999px;box-shadow:0 8px 28px #0005;background:var(--ac);border-color:var(--ac);color:#fff;font-weight:650}
 #aiPanel{position:fixed;right:18px;bottom:72px;z-index:36;width:min(390px,calc(100vw - 24px));height:min(580px,calc(100vh - 96px));display:none;flex-direction:column;background:var(--panel);border:1px solid var(--bd);border-radius:16px;box-shadow:0 18px 55px #0008;overflow:hidden}
 #aiPanel.on{display:flex}
+#txBanner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:40;display:none;max-width:min(620px,calc(100vw - 24px));padding:10px 14px;border:1px solid #e0a52b;background:#3b2c0b;color:#ffe8a3;border-radius:10px;box-shadow:0 8px 24px #0006;font-size:13px;text-align:center}
+#txBanner.on{display:block}
+#txTools{margin:10px 12px 0;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-size:12px}
+#txTools strong{display:block;margin-bottom:4px}
+#txTools small{display:block;color:var(--muted);line-height:1.35;margin-bottom:8px}
+#txTools textarea{width:100%;min-height:84px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:7px;padding:7px;font:12px/1.35 inherit}
+#txTools .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#txState{color:var(--muted);margin-left:4px}
 #aiHead{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid var(--bd);background:var(--panel2)}
 #aiHead strong{flex:1}#aiHead small{color:var(--mut);font-weight:400;font-size:.75rem}
 #aiClose{padding:4px 8px}
@@ -588,11 +596,19 @@ input[type=range]{padding:0}
   </div>
 </div>
 <div id="toast"></div>
+<div id="txBanner" role="status" aria-live="polite"></div>
 <button id="aiLaunch" type="button" aria-controls="aiPanel" aria-expanded="false">Ask MeetRoom AI</button>
 <section id="aiPanel" role="dialog" aria-labelledby="aiTitle" aria-modal="false">
   <div id="aiHead"><strong id="aiTitle">MeetRoom Assistant</strong><small>AI-generated</small><button id="aiClose" class="sm" type="button" aria-label="Close MeetRoom Assistant">Close</button></div>
   <div id="aiMessages" aria-live="polite"><div class="aiMsg assistant"><small>MeetRoom Assistant</small>Ask me about rooms, chat, files, the editor, IDE tools, agendas, or programming concepts. I cannot access or record your meeting.</div></div>
   <div id="aiStatus" role="status"></div>
+  <div id="txTools">
+    <strong>Meeting transcript (opt-in)</strong>
+    <small>Browser speech recognition captures only your microphone and keeps text in this page session. It does not record or upload audio. Everyone is notified when you start or stop. For all-speaker transcription, provide a transcript from an approved speech-to-text service.</small>
+    <div class="row"><button id="txStart" class="sm" type="button">Start my transcription</button><button id="txStop" class="sm" type="button" disabled>Stop</button><button id="txSummary" class="sm" type="button" disabled>Summarize transcript</button><span id="txState" role="status">Not active</span></div>
+    <label><input id="aiTranscriptContext" type="checkbox"> Include current transcript (read-only)</label>
+    <textarea id="txTranscript" maxlength="24000" placeholder="Your in-session transcript appears here. You can also paste notes or a transcript." aria-label="Meeting transcript"></textarea>
+  </div>
   <div id="aiOptions"><label><input id="aiCodeContext" type="checkbox"> Include current shared code (read-only)</label></div>
   <form id="aiForm"><textarea id="aiInput" maxlength="4000" placeholder="Ask a question…" aria-label="Ask MeetRoom Assistant" rows="2"></textarea><button class="pri" type="submit">Send</button></form>
 </section>
@@ -2253,6 +2269,13 @@ function onData(id, d) {
     }
     case 'cur': if (Number.isInteger(d.a) && Number.isInteger(d.b)) { p.cur = {a: d.a, b: d.b}; drawCursor(p); } break;
     case 'st': p.mic = d.mic; p.cam = d.cam; refreshTile(p); renderPeople(); break;
+    case 'tx': {
+      const who = String(p.name || 'A participant').slice(0, 24);
+      const action = d.active ? 'started' : 'stopped';
+      showTxBanner(`${who} ${action} opt-in microphone transcription. No meeting audio is being recorded by MeetRoom.`);
+      sys(`${who} ${action} transcription.`);
+      break;
+    }
     case 'chat': addMsg(p.name, String(d.text || '').slice(0, 2000), false); if (document.hidden || !$('chatP').classList.contains('on')) beep(520, .08); break;
     case 'y': try { Y.applyUpdate(doc, toU8(d.u), 'remote'); } catch (e) { console.warn(e); } break;
     case 'ctl': if (p.isHost) onControl(d); break;   // only the verified host id may send controls
@@ -2375,6 +2398,7 @@ function stopShare() {
 $('copyBtn').onclick = () => navigator.clipboard.writeText(location.origin + location.pathname + '#' + code).then(() => toast('Invite link copied'));
 function leaveRoom(msg) {
   const r = peer; peer = null;
+  if (typeof stopTranscription === 'function') stopTranscription(false);
   releaseAdmissionLease();
   Object.keys(peers).forEach(id => dropPeer(id, true));
   try { r && r.disconnect(); } catch (e) {}
@@ -2828,9 +2852,52 @@ $('downloadOutputBtn').onclick = downloadRunOutput;
 $('lang').addEventListener('change', loadCompilerCapabilities);
 loadCompilerCapabilities();
 
-/* The assistant only sends messages explicitly submitted in this panel. It does
-   not read the room, microphone, camera, editor, or chat automatically. */
+/* The assistant only sends messages explicitly submitted in this panel; no room
+   media, chat, files, editor, or microphone data is collected automatically. */
 const aiHistory = [];
+let speechRecognition = null, txRunning = false;
+function showTxBanner(text) {
+  const banner = $('txBanner'); if (!banner) return;
+  banner.textContent = text; banner.classList.add('on');
+  clearTimeout(showTxBanner.timer); showTxBanner.timer = setTimeout(() => banner.classList.remove('on'), 7000);
+}
+function transcriptContext() {
+  const text = String($('txTranscript')?.value || '').trim();
+  if (!text) return '';
+  return `Meeting transcript or notes explicitly supplied by the user (read-only; do not invent missing content):\n${text.slice(0, 12000)}${text.length > 12000 ? '\n[truncated at 12,000 characters]' : ''}`;
+}
+function setTxUi(active) {
+  txRunning = active; $('txStart').disabled = active; $('txStop').disabled = !active;
+  $('txSummary').disabled = !String($('txTranscript').value.trim());
+  $('txState').textContent = active ? 'Active — your microphone only' : ($('txTranscript').value.trim() ? 'Stopped; transcript kept in this session' : 'Not active');
+}
+function stopTranscription(notify = true) {
+  if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} speechRecognition = null; }
+  const wasRunning = txRunning; setTxUi(false);
+  if (notify && wasRunning) { broadcast({t:'tx', active:false}); showTxBanner('You stopped opt-in microphone transcription.'); sys('You stopped transcription.'); }
+}
+function startTranscription() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { setAiStatus('This browser does not provide speech recognition. Paste a transcript or notes instead.', true); return; }
+  if (!peer) { setAiStatus('Join a room before starting transcription.', true); return; }
+  if (txRunning) return;
+  const r = new SpeechRecognition(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+  r.onresult = event => {
+    let finalText = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) if (event.results[i].isFinal) finalText += event.results[i][0].transcript + ' ';
+    if (finalText) { const box = $('txTranscript'); box.value = (box.value ? box.value.trimEnd() + ' ' : '') + finalText.trim(); box.dispatchEvent(new Event('input')); }
+  };
+  r.onerror = event => { if (event.error !== 'aborted') setAiStatus(`Transcription stopped: ${event.error || 'browser error'}`, true); stopTranscription(false); };
+  r.onend = () => { if (txRunning) { try { r.start(); } catch (_) {} } };
+  try { r.start(); speechRecognition = r; setTxUi(true); broadcast({t:'tx', active:true}); showTxBanner('You started opt-in microphone transcription. All participants have been notified.'); sys('You started transcription; participants were notified.'); setAiStatus(''); }
+  catch (_) { setAiStatus('The browser could not start speech recognition.', true); }
+}
+function assistantContext() {
+  const parts = [];
+  if ($('aiCodeContext').checked) { const code = readOnlySharedCodeContext(); if (code) parts.push(code); }
+  if ($('aiTranscriptContext').checked) { const tx = transcriptContext(); if (tx) parts.push(tx); }
+  return parts.join('\n\n');
+}
 function addAiMessage(role, content) {
   const wrap = document.createElement('div');
   wrap.className = `aiMsg ${role}`;
@@ -2869,6 +2936,10 @@ function toggleAi(open) {
 }
 $('aiLaunch').onclick = () => toggleAi();
 $('aiClose').onclick = () => toggleAi(false);
+$('txStart').onclick = startTranscription;
+$('txStop').onclick = () => stopTranscription(true);
+$('txTranscript').addEventListener('input', () => { $('txSummary').disabled = !String($('txTranscript').value.trim()); });
+$('txSummary').onclick = () => { $('aiTranscriptContext').checked = true; $('aiInput').value = 'Summarize this meeting transcript with key decisions, action items, open questions, and risks.'; $('aiInput').focus(); };
 $('aiForm').onsubmit = async e => {
   e.preventDefault();
   const input = $('aiInput'), question = input.value.trim();
@@ -2876,7 +2947,7 @@ $('aiForm').onsubmit = async e => {
   $('aiForm').dataset.busy = '1'; input.value = ''; addAiMessage('user', question); aiHistory.push({role: 'user', content: question});
   $('aiForm').querySelector('button[type="submit"]').disabled = true; setAiStatus('Thinking…');
   try {
-    const context = $('aiCodeContext').checked ? readOnlySharedCodeContext() : '';
+    const context = assistantContext();
     const res = await fetch('/api/assistant', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: aiHistory.slice(-12), ...(context ? {context} : {})})});
     const raw = await res.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
     if (!res.ok) throw new Error(data.error || `Assistant unavailable (${res.status})`);

@@ -17,6 +17,8 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - Feedback form
 - Bounded remote code runner with stdin support
 - Editor run panel with cancellation, elapsed time, compiler status, diagnostics, and mobile-friendly input/output
+- Opt-in microphone transcription in supported browsers, with visible participant notices
+- Transcript-grounded meeting summaries and questions using explicitly selected read-only text
 
 ## Tech Stack
 - Frontend: Single-file HTML/CSS/JS (`index.html`) with LiveKit Client, Yjs, Monaco Editor (via CDN)
@@ -57,7 +59,7 @@ LiveKit `participant_left` and `participant_connection_aborted` webhooks atomica
 
 When `OPENROUTER_API_KEY` is configured, the floating **Ask MeetRoom AI** panel provides an optional server-mediated assistant for MeetRoom help, troubleshooting, agendas, programming concepts, and user-submitted questions. The browser keeps conversation history only for the current page session and sends only messages explicitly submitted in the assistant. It does not automatically read room media, chat, files, editor contents, transcripts, or recordings, and it cannot execute code or perform meeting actions. To ask about the shared document, explicitly enable **Include current shared code (read-only)** before sending a question; only the bounded current shared document is included, and local workspace files remain private. The assistant provides text advice only and never writes back to Monaco/Yjs. If the key is absent, the endpoint returns a clear configuration message and the rest of MeetRoom remains usable.
 
-OpenRouter usage is subject to the selected model's availability, limits, and data policies. Review the model/provider terms before enabling it for sensitive content. Live transcription and meeting recording are not implemented; the assistant will not claim to summarize audio that was never supplied.
+OpenRouter usage is subject to the selected model's availability, limits, and data policies. Review the model/provider terms before enabling it for sensitive content. The transcript feature is explicitly opt-in: supported browsers can transcribe the current user's microphone locally through browser speech recognition, while MeetRoom broadcasts only start/stop notices to participants. MeetRoom does not record or upload audio, and transcript text remains in page memory unless the user explicitly selects **Include current transcript (read-only)** and submits a summary or question to the assistant. This browser feature is not an all-speaker transcription service; users may paste a transcript or notes from an approved provider. No transcript is persisted by MeetRoom by default.
 
 ## HeyGen tutorial videos
 

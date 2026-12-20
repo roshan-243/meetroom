@@ -170,5 +170,22 @@ test('AI assistant has accessible controls and session-only submission wiring', 
   assert.match(index, /aiHistory\.slice\(-12\)/);
   assert.match(index, /readOnlySharedCodeContext\(\)/);
   assert.match(index, /code\.slice\(0, limit\)/);
-  assert.match(index, /does\s+not\s+read the room, microphone, camera, editor, or chat automatically/);
+  assert.doesNotMatch(index, /does\s+not\s+read the room, microphone, camera, editor, or chat automatically/);
+});
+
+test('meeting transcription is explicit, visible, stoppable, and transcript context is read-only', () => {
+  const start = element('txStart');
+  const stop = element('txStop');
+  const transcript = element('txTranscript');
+  assert.match(index, /id="txStart"[^>]*>Start my transcription/);
+  assert.match(stop, /disabled/);
+  assert.match(transcript, /maxlength=["']24000/);
+  assert.match(index, /id="txBanner" role="status" aria-live="polite"/);
+  assert.match(index, /broadcast\(\{t:'tx', active:true\}\)/);
+  assert.match(index, /broadcast\(\{t:'tx', active:false\}\)/);
+  assert.match(index, /All participants have been notified/);
+  assert.match(index, /Include current transcript \(read-only\)/);
+  assert.match(index, /transcriptContext\(\)/);
+  assert.match(index, /SpeechRecognition \|\| window\.webkitSpeechRecognition/);
+  assert.match(index, /does not record or upload audio/);
 });

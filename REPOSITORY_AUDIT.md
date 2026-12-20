@@ -48,6 +48,7 @@ The meeting, lobby, settings, collaboration, file transfer, editor, terminal, an
 - Removed the frontend-only post-connect capacity check; the frontend now renews its server-issued admission lease while connected.
 - Added `/api/livekit-webhook` with signed raw-body verification and atomic reconciliation for participant disconnects and finished rooms.
 - Added an optional server-side `/api/assistant` OpenRouter integration with strict validation, rate limits, provider error normalization, and a session-only accessible floating UI panel. The panel does not automatically inspect meeting or editor data.
+- Added explicit opt-in browser microphone transcription controls with start/stop notices broadcast to all LiveKit participants, session-only transcript memory, and read-only transcript selection for assistant summaries and questions. This does not record audio or provide all-speaker transcription.
 
 ## Remaining limitations and next steps
 
@@ -57,4 +58,4 @@ The meeting, lobby, settings, collaboration, file transfer, editor, terminal, an
 4. Add transfer checksums, cancellation/expiry cleanup, quotas, and a truthful browser-safe maximum instead of advertising one universal 2 GB limit.
 5. Add browser tests with mocked LiveKit/provider boundaries and run deployment smoke tests against a preview.
 6. Configure Upstash and set `RATE_LIMIT_FAIL_CLOSED=true` in production. Configure an approved private `JUDGE0_URL` only when external execution is acceptable and disclose that data handling to users.
-7. Add explicit user-confirmed code-context actions for the coding assistant, structured note-based meeting summaries, and reusable HeyGen tutorial video assets only after scripts and hosted files are supplied. No live transcription, recording, or automatic HeyGen generation is currently implemented.
+7. If all-speaker transcription is required, add a separately configured, consent-aware speech-to-text provider or LiveKit audio-processing pipeline; do not silently add recording. The current browser feature deliberately transcribes only the local microphone where the browser supports SpeechRecognition. Continue improving structured summaries and reusable HeyGen tutorial assets only after scripts and hosted files are supplied.

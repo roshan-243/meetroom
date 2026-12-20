@@ -37,7 +37,7 @@ footer{margin-top:40px;border-top:1px solid var(--bd);padding-top:16px;font-size
   <li>Calls, chat, files and code edits are carried in real time by LiveKit, a media service we use. We do not record them, and we do not store them on our servers.</li>
   <li>We keep a small amount of technical data to run and protect the service, and that data is kept only for a short time.</li>
   <li>Feedback you choose to send is emailed to us and kept in our inbox.</li>
-  <li>The optional MeetRoom Assistant sends only messages you explicitly submit to OpenRouter through our server. It does not automatically access meeting audio, video, chat, files, code, transcripts or recordings. If you deliberately enable the read-only shared-code option, the bounded current shared document is included with your question; local workspace files are not.</li>
+  <li>The optional MeetRoom Assistant sends only messages and context you explicitly submit to OpenRouter through our server. It does not automatically access meeting audio, video, chat, files, code, transcripts or recordings. If you deliberately enable a read-only context option, only the bounded content selected for that request is included.</li>
 </ul>
 
 <h2>2. Information handled when you use a meeting</h2>
@@ -48,10 +48,14 @@ footer{margin-top:40px;border-top:1px solid var(--bd);padding-top:16px;font-size
   <li><b>Room codes.</b> A room code is needed to join. Anyone who has the code can try to join, so do not share codes publicly.</li>
 </ul>
 
-<h2>3. Information kept in your browser</h2>
+<h2>3. Optional transcription and summaries</h2>
+<p>MeetRoom does not secretly record meetings. If you choose <b>Start my transcription</b>, supported browsers may use their own speech-recognition feature to transcribe only your microphone in the current page session. MeetRoom does not receive or store that audio. Starting and stopping broadcasts a visible consent notice to the other participants, and you can stop at any time. This is not an all-speaker transcription service; you may instead paste notes or a transcript that you obtained from an approved service.</p>
+<p>The transcript is kept in page memory by default and is not persisted by MeetRoom. It is sent through our server to OpenRouter only when you explicitly select <b>Include current transcript (read-only)</b> and submit a summary or question. The assistant may be unable to answer questions that are not supported by the supplied transcript and must not invent missing meeting content.</p>
+
+<h2>4. Information kept in your browser</h2>
 <p>MeetRoom saves some information in your browser's local storage so the app works between visits. This includes your theme and settings, a random browser ID used for hosts to remove disruptive participants, and any code workspace you create in the browser editor. This information stays on your device. We cannot see it, and you can delete it at any time by clearing your browser's site data.</p>
 
-<h2>4. Technical data and security</h2>
+<h2>5. Technical data and security</h2>
 <p>To run and protect the service, we process standard technical data, including:</p>
 <ul>
   <li>Your IP address and request details, which our hosting provider, Vercel, may log as part of normal operation. Vercel processes this under its own policies.</li>
@@ -60,13 +64,13 @@ footer{margin-top:40px;border-top:1px solid var(--bd);padding-top:16px;font-size
 </ul>
 <p>We use this data only to keep the service running, prevent abuse, and fix problems.</p>
 
-<h2>5. Feedback</h2>
+<h2>6. Feedback</h2>
 <p>If you use the Feedback form, we process the message you write and any optional name, email address or rating you provide. The message is sent by email to the site operator through our email provider, Resend. If you give an email address, we use it only to reply to you about your feedback. Please do not include passwords or other private information in feedback.</p>
 
-<h2>6. Optional AI assistant</h2>
+<h2>7. Optional AI assistant</h2>
 <p>If the deployment has the assistant enabled and you use it, the messages you submit and the assistant conversation history currently shown in your page session are sent through our server to OpenRouter for response generation. We do not automatically send meeting media, chat, files, editor content, transcripts or recordings. If you deliberately enable the read-only shared-code option, the bounded current shared document is sent with that request for analysis; the assistant cannot write it back, execute it, or access local workspace files. Do not submit confidential information unless you have reviewed and accepted the selected model/provider's data terms. The browser keeps the conversation only for the current page session; we do not store it as a MeetRoom account history.</p>
 
-<h2>7. Third parties</h2>
+<h2>8. Third parties</h2>
 <ul>
   <li><b>LiveKit</b> provides real-time media and connection services.</li>
   <li><b>Vercel</b> hosts the website and server functions.</li>
@@ -77,13 +81,13 @@ footer{margin-top:40px;border-top:1px solid var(--bd);padding-top:16px;font-size
 </ul>
 <p>We do not sell personal information, and we do not use advertising or tracking cookies.</p>
 
-<h2>8. Retention</h2>
+<h2>9. Retention</h2>
 <p>Meeting content is not kept after a meeting ends. Rate-limit counters expire automatically. Feedback emails are kept in our inbox for as long as needed to respond to them and maintain the service. Technical logs are kept by our hosting provider according to its retention settings.</p>
 
-<h2>9. Children</h2>
+<h2>10. Children</h2>
 <p>MeetRoom is intended for people aged 13 and over. We do not knowingly collect personal information from children under 13. If you believe a child has provided information through MeetRoom, contact us through the Feedback form and we will delete it.</p>
 
-<h2>10. Your choices and rights</h2>
+<h2>11. Your choices and rights</h2>
 <ul>
   <li>You can use MeetRoom without giving your real name or any contact details.</li>
   <li>You can clear your browser's local storage at any time to remove stored settings and your browser ID.</li>
@@ -91,13 +95,13 @@ footer{margin-top:40px;border-top:1px solid var(--bd);padding-top:16px;font-size
   <li>Depending on where you live, you may have additional rights, such as access, correction, deletion, or objection. Because MeetRoom has no accounts, we may not be able to link technical data to you. We will tell you if that is the case.</li>
 </ul>
 
-<h2>11. International use</h2>
+<h2>12. International use</h2>
 <p>Our providers may process data in countries other than the one where you live. Where required, we rely on the safeguards those providers offer for international transfers.</p>
 
-<h2>12. Changes to this policy</h2>
+<h2>13. Changes to this policy</h2>
 <p>We may update this policy from time to time. The date at the top shows when it last changed. Continued use of MeetRoom after a change means you accept the updated policy.</p>
 
-<h2>13. Contact</h2>
+<h2>14. Contact</h2>
 <p>Questions about this policy can be sent through the Feedback form on the MeetRoom website, choosing "Other".</p>
 
 <footer>
