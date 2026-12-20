@@ -151,6 +151,7 @@ input[type=range]{padding:0}
 #ideQuickbar .ideMode{display:inline-flex;align-items:center;gap:5px;color:var(--tx);font-weight:600;white-space:nowrap}
 #ideQuickbar .ideMode i{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
 #ideQuickbar .ideHint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ideQuickbar .ideKeys{color:var(--mut);font-size:.68rem;white-space:nowrap;opacity:.85}
 #ideQuickbar .ideSpacer{flex:1}
 #ideQuickbar button{padding:3px 7px;border-radius:6px;font-size:.76rem;background:transparent}
 #ideQuickbar button:hover{background:var(--panel);color:var(--tx)}
@@ -194,6 +195,8 @@ input[type=range]{padding:0}
 #codeStatusBar .statusLive{display:inline-flex;align-items:center;gap:5px;color:var(--ok)}
 #codeStatusBar .statusLive i{width:6px;height:6px;border-radius:50%;background:currentColor}
 #codeStatus{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#activePaneStatus{color:var(--mut);padding:2px 6px;border:1px solid transparent;border-radius:5px}
+#activePaneStatus.secondary{color:var(--tx);border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
 #side.wide{width:68vw;max-width:none}
 #main.ide-main #stage{display:none}
 #main.ide-main #side{width:100%;max-width:none;border-left:0}
@@ -210,8 +213,10 @@ input[type=range]{padding:0}
 #editorArea.split-open #monacoBox{flex:1;min-width:0}
 #splitEditorPane{display:none;flex:1;min-width:280px;flex-direction:column;border-left:1px solid var(--bd);background:var(--ed)}
 #splitEditorPane.on{display:flex}
+#splitEditorPane.focused{box-shadow:inset 2px 0 var(--ac)}
 #splitEditorHeader{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 7px;border-bottom:1px solid var(--bd);background:var(--panel2);font-size:.76rem;color:var(--mut)}
 #splitEditorHeader strong{color:var(--tx);font-weight:500;white-space:nowrap}
+#splitEditorHeader .paneHint{font-size:.68rem;color:var(--mut);white-space:nowrap}
 #splitFileSelect{min-width:0;flex:1;width:auto;padding:4px 7px;border-radius:6px;font-size:.76rem}
 #splitClose{padding:3px 7px;border:0;background:transparent;color:var(--mut);font-size:1rem}
 #splitClose:hover{color:var(--tx);background:var(--panel)}
@@ -270,7 +275,7 @@ input[type=range]{padding:0}
 .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .sw.on{border-color:var(--tx)}
 .note{color:var(--mut);font-size:.82rem;padding:10px 0}
-@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}#editorArea.split-open{flex-direction:column}#splitEditorPane{min-width:0;min-height:220px;border-left:0;border-top:1px solid var(--bd)}}
+@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}#activePaneStatus{display:none}#editorArea.split-open{flex-direction:column}#splitEditorPane{min-width:0;min-height:220px;border-left:0;border-top:1px solid var(--bd)}}
 .solo #stage,.solo #tabs,.solo #copyBtn,.solo #count,.solo #hostBadge,.solo #wideBtn,.solo #bar button:not(.leave){display:none!important}
 .solo #side{width:100%!important;max-width:none!important;height:100%!important;border:0!important}
 .solo #bar{padding:8px}
@@ -439,10 +444,10 @@ input[type=range]{padding:0}
           <button id="fmtBtn" title="Format with Prettier (Shift+Alt+F)">Format</button>
           <button id="saveBtn" class="hidden" title="Save to your computer (Ctrl+S)">Save</button>
           <button id="cmdBtn" title="Command palette (F1)">⌘ Command Center</button>
-          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="splitBtn" class="sm" type="button" title="Split the editor to view another file">Split editor</button><button id="wideBtn" title="Make the editor wider">Expand</button><button id="fullscreenBtn" class="sm" type="button" title="Toggle IDE fullscreen">Fullscreen</button>
+          <button id="htmlPreviewBtn" class="sm" type="button" title="Open the current HTML in a live browser tab">Open live HTML</button><button id="stdinBtn" class="sm" title="Toggle standard input">Input</button><button id="copyCode">Copy</button><button id="dlCode">Download</button><button id="splitBtn" class="sm" type="button" title="Split the editor to view another file" aria-keyshortcuts="Control+Backslash">Split editor</button><button id="wideBtn" title="Make the editor wider">Expand</button><button id="fullscreenBtn" class="sm" type="button" title="Toggle IDE fullscreen">Fullscreen</button>
         </div>
         <!-- VS Code-style editor surfaces: source and console; HTML preview opens separately. -->
-        <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideSpacer"></span><button id="quickNewProject" type="button" title="Create a private multi-file starter project">＋ New project</button><button id="quickNewFile" type="button">＋ New file</button></div>
+        <div id="ideQuickbar" aria-label="IDE quick actions"><span class="ideMode"><i aria-hidden="true"></i>IDE workspace</span><span class="ideHint">Shared live document · local files stay private</span><span class="ideKeys" title="Keyboard shortcuts">Split Ctrl+\ · Focus Ctrl+1/2</span><span class="ideSpacer"></span><button id="quickNewProject" type="button" title="Create a private multi-file starter project">＋ New project</button><button id="quickNewFile" type="button">＋ New file</button></div>
         <div id="codeSubtabs" style="display:flex;border-bottom:1px solid var(--bd);background:var(--panel2)">
           <button class="subtab on" data-sub="code" style="flex:1;border:0;background:transparent;padding:8px;color:var(--tx);border-bottom:2px solid var(--ac)">Code</button>
           <button class="subtab" data-sub="console" style="flex:1;border:0;background:transparent;padding:8px;color:var(--mut)">Console</button>
@@ -472,7 +477,7 @@ input[type=range]{padding:0}
             </div>
             <div id="monacoBox" style="flex:1;min-height:0">Open this tab to load the editor…</div>
             <div id="splitEditorPane" aria-label="Secondary editor group">
-              <div id="splitEditorHeader"><strong>Split</strong><select id="splitFileSelect" aria-label="File in secondary editor"></select><button id="splitClose" type="button" title="Close split editor">×</button></div>
+              <div id="splitEditorHeader"><strong>Secondary editor</strong><span class="paneHint">Ctrl+2 to focus</span><select id="splitFileSelect" aria-label="File in secondary editor"></select><button id="splitClose" type="button" title="Close split editor">×</button></div>
               <div id="splitMonacoBox"></div>
             </div>
             <textarea id="editor" class="hidden" spellcheck="false" placeholder="Everyone in the room edits this together..."></textarea>
@@ -488,7 +493,7 @@ input[type=range]{padding:0}
           </div>
         </div>
         <div id="codeStatusBar">
-          <div class="statusGroup"><span class="statusLive"><i></i>Live sync</span><span id="codeStatus" class="statusItem">Shared code</span></div>
+          <div class="statusGroup"><span class="statusLive"><i></i>Live sync</span><span id="codeStatus" class="statusItem">Shared code</span><span id="activePaneStatus">Primary pane</span></div>
           <span class="statusSpacer"></span>
           <div class="statusGroup"><span class="statusItem optional">UTF-8</span><span class="statusItem optional">LF</span><span id="statusLanguage" class="statusItem"><strong>Plain text</strong></span><button id="nextProb" class="sm" title="Jump to next problem (F8)">Problems</button></div>
         </div>
@@ -868,7 +873,7 @@ function initMonaco() {
     curT = setTimeout(() => { if (!monModel || mon.getModel() !== monModel) return; broadcast({t:'cur', a: monModel.getOffsetAt(e.selection.getStartPosition()), b: monModel.getOffsetAt(e.selection.getEndPosition())}); }, 80);
     status();
   });
-  mon.onDidFocusEditorText(() => { activePane = 'primary'; $('splitEditorPane')?.classList.remove('focused'); });
+  mon.onDidFocusEditorText(() => { activePane = 'primary'; $('splitEditorPane')?.classList.remove('focused'); updatePaneChrome(); });
   monaco.editor.onDidChangeMarkers(status);
   setLang(); runChecks(); status();
   setupEditorTools();
@@ -915,7 +920,7 @@ function createSplitEditor() {
     scrollbar: {verticalScrollbarSize: 10, horizontalScrollbarSize: 10, alwaysConsumeMouseWheel: false}, fixedOverflowWidgets: true
   });
   splitMon.onDidType(txt => { if (S.suggestBrackets && txt.length === 1 && '([{'.includes(txt)) setTimeout(() => splitMon && splitMon.hasTextFocus() && splitMon.trigger('meetroom', 'editor.action.triggerSuggest', {}), 40); });
-  splitMon.onDidFocusEditorText(() => { activePane = 'secondary'; $('splitEditorPane').classList.add('focused'); });
+  splitMon.onDidFocusEditorText(() => { activePane = 'secondary'; $('splitEditorPane').classList.add('focused'); updatePaneChrome(); });
   renderSplitChoices();
 }
 function setSplitOpen(on) {
@@ -923,7 +928,15 @@ function setSplitOpen(on) {
   if (!area || !pane || !button) return;
   area.classList.toggle('split-open', on); pane.classList.toggle('on', on); button.classList.toggle('on', on); button.textContent = on ? 'Close split' : 'Split editor';
   if (on) { createSplitEditor(); renderSplitChoices(); setTimeout(() => { mon && mon.layout(); splitMon && splitMon.layout(); }, 60); }
-  else if (splitMon) { splitMon.setModel(null); splitMon.dispose(); splitMon = null; splitKey = null; setTimeout(() => mon && mon.layout(), 60); }
+  else if (splitMon) { splitMon.setModel(null); splitMon.dispose(); splitMon = null; splitKey = null; activePane = 'primary'; updatePaneChrome(); setTimeout(() => mon && mon.layout(), 60); }
+}
+function focusEditorPane(which) {
+  if (which === 'secondary') {
+    if (!splitMon) { setSplitOpen(true); }
+    if (splitMon) { activePane = 'secondary'; splitMon.focus(); updatePaneChrome(); }
+  } else if (mon) {
+    activePane = 'primary'; mon.focus(); updatePaneChrome();
+  }
 }
 function setLang() {
   if (!monModel) return;
@@ -1559,6 +1572,13 @@ function updateEditorChrome() {
   scope.textContent = activeKey === 'live' ? 'Shared' : ((ws && ws.name) || 'Workspace');
   file.textContent = activeKey === 'live' ? 'live.' + (sharedLang || 'txt') : ((f && f.name) || 'untitled') + (f && f.dirty ? ' •' : '');
   file.title = activeKey === 'live' ? 'Shared live document' : ((ws && ws.name) || 'Workspace') + ' / ' + ((f && f.name) || 'untitled');
+  updatePaneChrome();
+}
+function updatePaneChrome() {
+  const badge = $('activePaneStatus'); if (!badge) return;
+  const secondary = activePane === 'secondary' && !!splitMon;
+  badge.textContent = secondary ? 'Secondary pane' : 'Primary pane';
+  badge.classList.toggle('secondary', secondary);
 }
 function renderTabs() {
   const box = $('etabs'); box.innerHTML = '';
@@ -2771,6 +2791,12 @@ document.addEventListener('keydown', e => {
   }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e' && inIde) {
     e.preventDefault(); toggleExplorer(); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '\\' && inIde) {
+    e.preventDefault(); setSplitOpen(!$('splitEditorPane')?.classList.contains('on')); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && (e.key === '1' || e.key === '2') && inIde) {
+    e.preventDefault(); focusEditorPane(e.key === '2' ? 'secondary' : 'primary'); return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && document.getElementById('codeP')?.classList.contains('on')) {
     e.preventDefault(); if (mon) { mon.focus(); mon.trigger('meetroom', 'workbench.action.quickOpen', null); }

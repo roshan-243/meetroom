@@ -67,6 +67,9 @@ test('entering IDE mode schedules Monaco layout recalculation', () => {
 test('IDE supports a focused split editor group for simultaneous files', () => {
   assert.match(index, /id="splitBtn"[^>]*>Split editor/);
   assert.match(index, /id="splitEditorPane" aria-label="Secondary editor group"/);
+  assert.match(index, /id="activePaneStatus">Primary pane/);
+  assert.match(index, /class="paneHint">Ctrl\+2 to focus/);
+  assert.match(index, /class="ideKeys"[^>]*>Split Ctrl\+\\ · Focus Ctrl\+1\/2/);
   assert.match(index, /id="splitFileSelect" aria-label="File in secondary editor"/);
   assert.match(index, /id="splitMonacoBox"/);
   assert.match(index, /let monaco = null, mon = null, splitMon = null, monModel = null, splitKey = null, activePane = 'primary'/);
@@ -75,6 +78,15 @@ test('IDE supports a focused split editor group for simultaneous files', () => {
   assert.match(index, /activePane === 'secondary' && splitMon \? setSplitFile\(key\) : showTab\(key\)/);
   assert.match(index, /splitMon\.setModel\(splitModelFor\(splitKey\)\)/);
   assert.match(index, /mon\.layout\(\); splitMon && splitMon\.layout\(\)/);
+});
+
+test('IDE supports keyboard-first split toggling and pane focus', () => {
+  assert.match(index, /aria-keyshortcuts="Control\+Backslash"/);
+  assert.match(index, /function focusEditorPane\(which\)/);
+  assert.match(index, /e\.key === '\\\\' && inIde/);
+  assert.match(index, /e\.key === '1' \|\| e\.key === '2'/);
+  assert.match(index, /focusEditorPane\(e\.key === '2' \? 'secondary' : 'primary'\)/);
+  assert.match(index, /badge\.classList\.toggle\('secondary', secondary\)/);
 });
 
 test('Monaco language services expose syntax highlighting and completion in both panes', () => {
