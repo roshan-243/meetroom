@@ -66,6 +66,12 @@ test('supports the isolated shell terminal plan without the compiler image', () 
   assert.match(buildScript(result.plan, result.files, result.entrypoint), /'sh' 'command\.sh'/);
 });
 
+test('allows network only when explicitly requested for shell execution', () => {
+  assert.equal(validateRequest({language: 'shell', code: 'curl example.com', networkAccess: true}).networkAccess, true);
+  assert.equal(validateRequest({language: 'shell', code: 'curl example.com'}).networkAccess, false);
+  assert.equal(validateRequest({language: 'python', code: 'print(1)', networkAccess: true}).networkAccess, false);
+});
+
 test('clips oversized output and reports truncation', () => {
   const result = clipOutput('x'.repeat(MAX_OUTPUT_BYTES + 1));
   assert.equal(result.truncated, true);

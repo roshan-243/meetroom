@@ -214,3 +214,16 @@ test('meeting transcription is explicit, visible, stoppable, and transcript cont
   assert.match(index, /SpeechRecognition \|\| window\.webkitSpeechRecognition/);
   assert.match(index, /does not record or upload audio/);
 });
+
+test('integrated terminal exposes modern profiles, best-effort root mode, and package installer', () => {
+  assert.match(index, /id="terminalMode"[^>]*>/);
+  assert.match(index, /<option value="ubuntu">Ubuntu<\/option>/);
+  assert.match(index, /<option value="root">Ubuntu \(root\)<\/option>/);
+  assert.match(index, /id="terminalIdentity"/);
+  assert.match(index, /id="terminalPackage"/);
+  assert.match(index, /id="terminalInstall"[^>]*>Install package/);
+  assert.match(index, /id="terminalNetwork" type="checkbox"/);
+  assert.match(index, /pkg install/);
+  assert.match(index, /Network checkbox/);
+  assert.match(index, /nativeTerminal\.runCommand\(`pkg install/);
+});

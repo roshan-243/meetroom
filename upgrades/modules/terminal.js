@@ -1,16 +1,20 @@
 /**
  * MeetRoom native terminal backed by the bounded Sandbox runner.
- * Profiles change the prompt and familiar command aliases; execution remains
- * isolated, stateless POSIX shell execution in the Sandbox.
+ * Profiles change the prompt, colors, and familiar command aliases; execution
+ * remains isolated, stateless POSIX shell execution in the Sandbox.
  */
 
 const PROFILES = {
   bash: { key: 'bash', label: 'Bash', prompt: 'meetroom@room:~$ ', welcome: 'MeetRoom Bash terminal' },
+  ubuntu: { key: 'ubuntu', label: 'Ubuntu', prompt: 'ubuntu@meetroom:~$ ', welcome: 'MeetRoom Ubuntu terminal' },
+  root: { key: 'root', label: 'Ubuntu (root)', prompt: 'root@meetroom:/# ', welcome: 'MeetRoom Ubuntu root terminal' },
   cmd: { key: 'cmd', label: 'Command Prompt', prompt: 'C:\\MeetRoom> ', welcome: 'MeetRoom Command Prompt' },
   powershell: { key: 'powershell', label: 'PowerShell', prompt: 'PS C:\\MeetRoom> ', welcome: 'MeetRoom PowerShell' }
 };
 const COMPLETIONS = {
   bash: ['cat', 'cd', 'clear', 'echo', 'env', 'exit', 'grep', 'head', 'ls', 'mkdir', 'pwd', 'printf', 'printenv', 'python3', 'sh', 'tail', 'uname', 'whoami'],
+  ubuntu: ['apt', 'cat', 'cd', 'clear', 'echo', 'env', 'exit', 'grep', 'head', 'id', 'ls', 'mkdir', 'pip', 'pip3', 'pkg', 'printf', 'python3', 'sudo', 'tail', 'uname', 'whoami'],
+  root: ['apt', 'apt-get', 'cat', 'cd', 'clear', 'echo', 'env', 'exit', 'grep', 'head', 'id', 'ls', 'mkdir', 'pip', 'pip3', 'pkg', 'printf', 'python3', 'sudo', 'tail', 'uname', 'whoami'],
   cmd: ['cd', 'cls', 'copy', 'del', 'dir', 'echo', 'exit', 'findstr', 'help', 'hostname', 'move', 'set', 'type', 'ver', 'where', 'whoami'],
   powershell: ['cat', 'cd', 'Clear-Host', 'echo', 'exit', 'Get-ChildItem', 'Get-Content', 'Get-Help', 'Get-Location', 'Get-Process', 'Get-Service', 'gci', 'gcp', 'gci', 'ls', 'pwd', 'Set-Location', 'Select-String', 'Test-Path', 'Write-Output']
 };
@@ -61,7 +65,15 @@ export function initNativeTerminal(container, opts = {}) {
     theme: {
       background: '#0b0f14',
       foreground: '#d7e0ea',
-      cursor: '#ffffff',
+      cursor: '#7dd3fc',
+      cursorAccent: '#0b0f14',
+      black: '#0b0f14', brightBlack: '#64748b',
+      blue: '#60a5fa', brightBlue: '#93c5fd',
+      cyan: '#22d3ee', brightCyan: '#67e8f9',
+      green: '#4ade80', brightGreen: '#86efac',
+      yellow: '#facc15', brightYellow: '#fde047',
+      red: '#fb7185', brightRed: '#fda4af',
+      magenta: '#c084fc', brightMagenta: '#d8b4fe',
       selection: 'rgba(120,180,255,.3)'
     },
     scrollback: 5000,
@@ -108,7 +120,7 @@ export function initNativeTerminal(container, opts = {}) {
 
   term.writeln(profile.welcome);
   term.writeln('Each command runs in an isolated Sandbox; network is disabled and files are not persisted.');
-  term.writeln('Use the profile selector above to switch prompt styles.');
+  term.writeln('Use the profile and execution selectors above to switch prompt styles.');
   term.write(prompt());
 
   async function submit() {
@@ -198,6 +210,7 @@ export function initNativeTerminal(container, opts = {}) {
     },
     isRunning: () => running,
     getProfile: () => profile.key,
+    runCommand: command => { if (running) return false; currentLine = String(command || ''); completionState = null; redraw(currentLine); submit(); return true; },
     destroy: () => {
       if (ro) ro.disconnect();
       term.dispose();

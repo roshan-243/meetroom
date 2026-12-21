@@ -181,6 +181,8 @@ input[type=range]{padding:0}
 #terminalToolbar{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--bd);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #terminalToolbar label{color:var(--mut);white-space:nowrap}
 #terminalToolbar select{width:auto;min-width:150px;padding:5px 8px;border-radius:6px;font:inherit}
+#terminalToolbar select.terminalIdentity{min-width:125px}
+#terminalToolbar input{width:145px;padding:5px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--panel2);font:inherit}
 #terminalToolbar button{padding:5px 9px;border-radius:6px;font:inherit}
 #terminalToolbar .terminalCwd{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #terminalToolbar .terminalCwd strong{color:var(--tx);font-weight:500}
@@ -523,10 +525,13 @@ input[type=range]{padding:0}
           <div id="terminalPane" style="flex:1;min-height:280px;display:none;background:#0b0f14;flex-direction:column">
             <div id="terminalToolbar" role="toolbar" aria-label="Terminal profile controls">
               <label for="terminalMode">Profile</label>
-              <select id="terminalMode" aria-label="Terminal prompt profile"><option value="bash">Bash</option><option value="cmd">Command Prompt style</option><option value="powershell">PowerShell style</option></select>
-              <span class="terminalSpacer"></span><span class="terminalCwd">Sandbox <strong>C:\\MeetRoom</strong></span><button id="terminalStop" class="sm" type="button" disabled>Stop</button><button id="terminalClear" class="sm" type="button">Clear</button>
+              <select id="terminalMode" aria-label="Terminal prompt profile"><option value="ubuntu">Ubuntu</option><option value="root">Ubuntu (root)</option><option value="powershell">PowerShell style</option><option value="bash">Bash</option><option value="cmd">Command Prompt style</option></select>
+              <label for="terminalIdentity">Run as</label><select id="terminalIdentity" class="terminalIdentity" aria-label="Terminal execution identity"><option value="ubuntu">ubuntu</option><option value="root">root (best effort)</option></select>
+              <label><input id="terminalNetwork" type="checkbox"> Network</label>
+              <input id="terminalPackage" aria-label="Package name" placeholder="package name" autocomplete="off"><button id="terminalInstall" class="sm" type="button" title="Install a Python or npm package in the temporary sandbox">Install package</button>
+              <span class="terminalSpacer"></span><span class="terminalCwd">Sandbox <strong>/workspace · ephemeral</strong></span><button id="terminalStop" class="sm" type="button" disabled>Stop</button><button id="terminalClear" class="sm" type="button">Clear</button>
             </div>
-            <div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">Prompt profiles change the terminal look and familiar aliases. Tab completes commands; typed commands, switches, strings, and pipes are highlighted. Execution remains isolated POSIX shell with no persistent files or network.</div>
+            <div id="terminalContainer" style="flex:1;min-height:260px"></div><div id="terminalNote">PowerShell-like colors and prompts are available, while execution remains POSIX. Ubuntu/root is a best-effort identity switch inside the isolated sandbox. Network is off by default; enable the Network checkbox only when a trusted command needs it. Package installs are temporary.</div>
           </div>
         </div>
         <div id="codeStatusBar">
@@ -2735,10 +2740,16 @@ function updateHtmlPreview() {
 }
 document.getElementById('htmlPreviewBtn')?.addEventListener('click', openLivePreviewTab);
 let nativeTerminal = null;
-function normalizeTerminalCommand(command, profile) {
+function shellQuoteTerminal(value) { return `'${String(value).replace(/'/g, "'\\''")}'`; }
+function normalizeTerminalCommand(command, profile, identity = 'ubuntu') {
   const raw = String(command || '').trim();
   const lower = raw.toLowerCase();
   if (lower === 'cls' || lower === 'clear' || lower === 'clear-host') return 'clear';
+  if (/^(?:pkg|package)\s+install\s+/i.test(raw)) {
+    const pkg = raw.replace(/^(?:pkg|package)\s+install\s+/i, '').trim();
+    if (!/^[A-Za-z0-9_.@/+:-]+$/.test(pkg)) return 'printf \'%s\\n\' \'Package names may contain only letters, numbers, . _ @ / + : and -\'';
+    return `python3 -m pip install --no-input --disable-pip-version-check --target /tmp/meetroom-packages ${shellQuoteTerminal(pkg)} || npm install --ignore-scripts --no-audit --no-fund --prefix /tmp/meetroom-packages ${shellQuoteTerminal(pkg)}`;
+  }
   if (profile === 'cmd') {
     if (lower === 'dir') return 'ls -la';
     if (lower.startsWith('type ')) return 'cat ' + raw.slice(5);
@@ -2749,14 +2760,16 @@ function normalizeTerminalCommand(command, profile) {
     if (lower.startsWith('get-content ')) return 'cat ' + raw.slice(12);
     if (lower.startsWith('write-output ')) return 'printf \'%s\\n\' ' + raw.slice(13);
   }
+  if (identity === 'root') return `if [ "$(id -u)" -eq 0 ]; then sh -lc ${shellQuoteTerminal(raw)}; else sudo -n sh -lc ${shellQuoteTerminal(raw)}; fi`;
+  if (identity === 'ubuntu') return `if [ "$(id -un)" = ubuntu ]; then sh -lc ${shellQuoteTerminal(raw)}; else sh -lc ${shellQuoteTerminal(raw)}; fi`;
   return raw;
 }
-async function executeTerminalCommand(command, profile = 'bash', signal) {
+async function executeTerminalCommand(command, profile = 'ubuntu', identity = 'ubuntu', signal, networkAccess = false) {
   const cmd = String(command || '').trim();
   if (!cmd) return '';
-  const normalized = normalizeTerminalCommand(cmd, profile);
+  const normalized = normalizeTerminalCommand(cmd, profile, identity);
   if (normalized === 'clear') return '\u001b[2J\u001b[H';
-  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: normalized}), signal});
+  const res = await fetch('/api/sandbox-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: 'shell', code: normalized, ...(networkAccess ? {networkAccess: true} : {})}), signal});
   const data = await res.json().catch(() => ({}));
   const requestId = data.requestId || res.headers.get('x-request-id') || 'unknown-request';
   if (!res.ok) return `[error ${res.status}] ${data.error || 'Terminal request failed'}\nrequest: ${requestId}`;
@@ -2777,20 +2790,34 @@ function initMeetroomTerminal() {
     return null;
   }
   const mode = $('terminalMode');
+  const identity = $('terminalIdentity');
+  const network = $('terminalNetwork');
+  const packageInput = $('terminalPackage');
+  const install = $('terminalInstall');
   const stop = $('terminalStop');
   const setTerminalBusy = busy => { if (stop) stop.disabled = !busy; };
   nativeTerminal = initNativeTerminal(container, {
     height: '360px',
-    profile: mode ? mode.value : 'bash',
+    profile: mode ? mode.value : 'ubuntu',
     onCommand: async (command, profile, signal) => {
       setTerminalBusy(true);
-      try { return await executeTerminalCommand(command, profile, signal); }
+      try { return await executeTerminalCommand(command, profile, identity ? identity.value : 'ubuntu', signal, !!(network && network.checked)); }
       catch (e) { if (e && e.name === 'AbortError') return 'Command cancelled.'; throw e; }
       finally { setTerminalBusy(false); }
     },
     onInterrupt: () => setTerminalBusy(false)
   });
   if (mode) mode.onchange = () => nativeTerminal && nativeTerminal.setProfile(mode.value);
+  if (identity) identity.onchange = () => { if (nativeTerminal) nativeTerminal.setProfile(identity.value === 'root' ? 'root' : (mode ? mode.value : 'ubuntu')); };
+  if (install) install.onclick = () => {
+    const pkg = String(packageInput && packageInput.value || '').trim();
+    if (!pkg) return toast('Enter a package name first.');
+    if (!/^[A-Za-z0-9_.@/+:-]+$/.test(pkg)) return toast('Invalid package name.');
+    if (nativeTerminal) {
+      if (network && !network.checked && !confirm('Package installation usually needs network access. Enable the Network checkbox first?')) return;
+      nativeTerminal.runCommand(`pkg install ${pkg}`);
+    }
+  };
   const clear = $('terminalClear');
   if (clear) clear.onclick = () => nativeTerminal && nativeTerminal.clearScreen();
   if (stop) stop.onclick = () => nativeTerminal && nativeTerminal.interrupt();

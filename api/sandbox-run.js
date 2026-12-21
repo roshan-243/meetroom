@@ -199,7 +199,7 @@ async function runWithVercel(checked) {
     // validation, rate limiting, and structured error handling available even
     // if a deployment has an incompatible Sandbox SDK/runtime combination.
     const { Sandbox } = await import('@vercel/sandbox');
-    sandbox = await Sandbox.create({ timeout: 30_000, image: checked.plan.image, persistent: false, networkPolicy: 'deny-all', resources: { vcpus: 1 } });
+    sandbox = await Sandbox.create({ timeout: 30_000, image: checked.plan.image, persistent: false, networkPolicy: checked.networkAccess ? 'allow-all' : 'deny-all', resources: { vcpus: 1 } });
     const sandboxCreateMs = Math.round(performance.now() - createStartedAt);
     await sandbox.writeFiles([
       ...checked.files.map(file => ({ path: file.path, content: Buffer.from(file.content) })),

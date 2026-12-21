@@ -17,6 +17,8 @@ Meetroom lets up to 10 people meet by video, share their screen, chat, send file
 - Feedback form
 - Bounded remote code runner with stdin support
 - Editor run panel with cancellation, elapsed time, compiler status, diagnostics, and mobile-friendly input/output
+- Modern integrated terminal with Ubuntu, Ubuntu root, Bash, PowerShell-style, and Command Prompt-style profiles
+- Best-effort Ubuntu/root execution selector and temporary `pkg install` helper
 - Opt-in microphone transcription in supported browsers, with visible participant notices
 - Transcript-grounded meeting summaries and questions using explicitly selected read-only text
 
@@ -67,11 +69,11 @@ The current release does not generate videos automatically or require a paid Hey
 
 ## Code runner safety
 
-The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. Judge0 is not contacted unless `JUDGE0_URL` is explicitly configured; this prevents private source code from being sent to a public provider by default. The runner remains an anonymous public execution service: configure the distributed Upstash limiter and `RATE_LIMIT_FAIL_CLOSED=true` in production, and monitor usage before enabling it for large audiences.
+The code runner rejects unsupported languages, limits source code to 64 KiB and stdin to 16 KiB, denies sandbox network access by default, limits execution to 10 seconds, caps output at 64 KiB, and rate-limits requests. The integrated terminal has a VS Code-like **Network** toggle; only shell requests with that checkbox explicitly enabled receive `allow-all` network policy, and ordinary code runs remain deny-all. Network-enabled terminal commands can download packages or contact external hosts, so use the toggle only for commands you trust. Judge0 is not contacted unless `JUDGE0_URL` is explicitly configured; this prevents private source code from being sent to a public provider by default. The runner remains an anonymous public execution service: configure the distributed Upstash limiter and `RATE_LIMIT_FAIL_CLOSED=true` in production, and monitor usage before enabling it for large audiences.
 
 The runner also accepts an optional bounded project manifest for multi-file runs: send `files` as a relative-path-to-source object (maximum 16 files and 256 KiB total) and `entrypoint` as one of those paths. Paths cannot be absolute, traverse parent directories, or contain backslashes. Go projects run all Go sources, Java compiles all Java sources, and C/C++ compile all matching sources; the single-file `{ language, code, stdin }` contract remains supported.
 
-The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses the bounded sandbox runner, HTML uses a live sandboxed preview while you type and can open in a separate live browser tab, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. SQL, TypeScript, Go, Rust, Java, C++, and C use the configured Judge0 endpoint when enabled, or the configured Vercel Sandbox compiler image. The run panel shows exit code, total time, provider timing, a request ID for support, and offers copy/save output controls.
+The editor now distinguishes browser tools from remote compilers. JavaScript runs in a worker, Python uses the bounded sandbox runner, HTML uses a live sandboxed preview while you type and can open in a separate live browser tab, CSS/JSON/Markdown/plain text are editor-only formats, and the Terminal tab runs one isolated shell command per request. The terminal has Ubuntu, Ubuntu root, Bash, PowerShell-style, and Command Prompt-style prompt profiles. Its `Run as` selector is best effort inside the sandbox and never escapes the sandbox boundary. The package helper runs `pkg install <name>` using temporary pip/npm targets; enable **Network** when the package must be downloaded. Installs and files remain ephemeral and are destroyed after the command.
 
 The `.github/workflows/compiler-image.yml` workflow publishes the image to GHCR for external consumers. GHCR images cannot be passed directly as the `image` value to `@vercel/sandbox`; Vercel Sandbox resolves images through Vercel Container Registry. For a custom Vercel Sandbox compiler image, publish it to VCR and set this Vercel production variable:
 
