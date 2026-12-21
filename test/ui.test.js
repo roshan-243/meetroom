@@ -89,6 +89,19 @@ test('IDE supports keyboard-first split toggling and pane focus', () => {
   assert.match(index, /badge\.classList\.toggle\('secondary', secondary\)/);
 });
 
+test('IDE split groups have a responsive, keyboard-accessible resizer', () => {
+  assert.match(index, /id="splitDivider" role="separator" aria-label="Resize editor groups"/);
+  assert.match(index, /aria-valuemin="25" aria-valuemax="75" aria-valuenow="50"/);
+  assert.match(index, /splitRatio = Math\.max\(\.25, Math\.min\(\.75, Number\(lsGet\('mr_split_ratio'\)\)/);
+  assert.match(index, /function setupSplitResizer\(\)/);
+  assert.match(index, /function setSplitRatio\(next, persist = true\)/);
+  assert.match(index, /divider\.addEventListener\('pointerdown'/);
+  assert.match(index, /divider\.addEventListener\('keydown'/);
+  assert.match(index, /setSplitRatio\(\.25\)/);
+  assert.match(index, /setSplitRatio\(\.75\)/);
+  assert.match(index, /#editorArea\.split-open\.resizing/);
+});
+
 test('Monaco language services expose syntax highlighting and completion in both panes', () => {
   assert.match(index, /LANGMAP\[sharedLang\] \|\| 'plaintext'/);
   assert.match(index, /monaco\.editor\.createModel\(text, LANGMAP\[lang\] \|\| 'plaintext'/);
