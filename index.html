@@ -213,16 +213,23 @@ input[type=range]{padding:0}
 #editorArea.split-open #monacoBox{flex:1;min-width:0}
 #editorArea.split-open.resizing{cursor:col-resize;user-select:none}
 #editorArea.split-open.resizing #splitDivider{background:var(--ac)}
+#editorArea.split-open.horizontal-split{flex-direction:row}
+#editorArea.split-open.vertical-split{flex-direction:column}
+#editorArea.split-open.vertical-split.resizing{cursor:row-resize}
 #splitDivider{display:none;flex:0 0 5px;position:relative;cursor:col-resize;background:var(--bd);transition:background .12s}
+#editorArea.vertical-split #splitDivider{cursor:row-resize}
 #splitEditorPane.on + #splitDivider{display:block}
 #splitDivider:hover,#splitDivider:focus-visible{background:var(--ac);outline:0}
 #splitDivider::after{content:'';position:absolute;inset:0 -4px}
 #splitEditorPane{display:none;flex:1;min-width:280px;flex-direction:column;border-left:1px solid var(--bd);background:var(--ed)}
 #splitEditorPane.on{display:flex}
+#editorArea.vertical-split #splitEditorPane{min-width:0;border-left:0;border-top:1px solid var(--bd)}
 #splitEditorPane.focused{box-shadow:inset 2px 0 var(--ac)}
 #splitEditorHeader{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 7px;border-bottom:1px solid var(--bd);background:var(--panel2);font-size:.76rem;color:var(--mut)}
 #splitEditorHeader strong{color:var(--tx);font-weight:500;white-space:nowrap}
 #splitEditorHeader .paneHint{font-size:.68rem;color:var(--mut);white-space:nowrap}
+#splitOrientationBtn{padding:3px 6px;border:1px solid var(--bd);border-radius:5px;background:transparent;color:var(--mut);font-size:.72rem;white-space:nowrap}
+#splitOrientationBtn:hover,#splitOrientationBtn[aria-pressed="true"]{color:var(--tx);border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
 #splitFileSelect{min-width:0;flex:1;width:auto;padding:4px 7px;border-radius:6px;font-size:.76rem}
 #splitClose{padding:3px 7px;border:0;background:transparent;color:var(--mut);font-size:1rem}
 #splitClose:hover{color:var(--tx);background:var(--panel)}
@@ -304,7 +311,7 @@ input[type=range]{padding:0}
 .sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .sw.on{border-color:var(--tx)}
 .note{color:var(--mut);font-size:.82rem;padding:10px 0}
-@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}#activePaneStatus{display:none}#editorArea.split-open{flex-direction:column}#splitDivider{flex-basis:5px;cursor:row-resize}#editorArea.split-open.resizing{cursor:row-resize}#splitEditorPane{min-width:0;min-height:220px;border-left:0;border-top:1px solid var(--bd)}}
+@media(max-width:760px){#side.wide{height:88%;width:100%}#main{flex-direction:column}#side{width:100%;max-width:none;height:46%;border-left:0;border-top:1px solid var(--bd)}#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.set{flex-wrap:wrap}.set .c{width:100%}.set .c.auto{width:auto}#codeTools{padding:7px;gap:5px;flex-wrap:wrap}#codeTools .editorBrand{min-width:0;flex:1}#codeTools .context{display:none}#codeTools .toolDivider{display:none}#codeTools select{min-width:130px}#runGroup{width:100%;order:2}#runStatus{flex:1}#runCapability{max-width:42vw;overflow:hidden;text-overflow:ellipsis}#stdin{min-height:76px}#codeSubtabs .subtab{padding:10px 5px!important;font-size:.82rem}#editorRail{width:36px}#editorRail button{width:28px;height:30px;font-size:.9rem}#codeStatusBar .statusItem.optional{display:none}#activePaneStatus{display:none}#splitDivider{flex-basis:5px}#splitEditorPane{min-height:220px}#editorArea.vertical-split #splitEditorPane{min-width:0;border-left:0;border-top:1px solid var(--bd)}}
 .solo #stage,.solo #tabs,.solo #copyBtn,.solo #count,.solo #hostBadge,.solo #wideBtn,.solo #bar button:not(.leave){display:none!important}
 .solo #side{width:100%!important;max-width:none!important;height:100%!important;border:0!important}
 .solo #bar{padding:8px}
@@ -506,7 +513,7 @@ input[type=range]{padding:0}
             </div>
             <div id="monacoBox" style="flex:1;min-height:0">Open this tab to load the editor…</div>
             <div id="splitEditorPane" aria-label="Secondary editor group">
-              <div id="splitEditorHeader"><strong>Secondary editor</strong><span class="paneHint">Ctrl+2 to focus</span><select id="splitFileSelect" aria-label="File in secondary editor"></select><button id="splitClose" type="button" title="Close split editor">×</button></div>
+              <div id="splitEditorHeader"><strong>Secondary editor</strong><span class="paneHint">Ctrl+2 to focus</span><button id="splitOrientationBtn" type="button" aria-label="Change split orientation" aria-pressed="false" title="Stack editor groups vertically">↕ Stack</button><select id="splitFileSelect" aria-label="File in secondary editor"></select><button id="splitClose" type="button" title="Close split editor">×</button></div>
               <div id="splitMonacoBox"></div>
             </div>
             <div id="splitDivider" role="separator" aria-label="Resize editor groups" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" tabindex="0" title="Drag to resize editor groups"></div>
@@ -659,7 +666,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',Math.max(3200,t.length*55))}
 
 /* ---------- settings ---------- */
-let monaco = null, mon = null, splitMon = null, monModel = null, splitKey = null, activePane = 'primary', splitRatio = Math.max(.25, Math.min(.75, Number(lsGet('mr_split_ratio')) || .5)), monLoading = false, applyingRemote = false, sharedLang = 'txt';
+let monaco = null, mon = null, splitMon = null, monModel = null, splitKey = null, activePane = 'primary', splitRatio = Math.max(.25, Math.min(.75, Number(lsGet('mr_split_ratio')) || .5)), splitOrientation = lsGet('mr_split_orientation') === 'vertical' ? 'vertical' : 'horizontal', monLoading = false, applyingRemote = false, sharedLang = 'txt';
 const THEMES = {
   midnight: {name:'Midnight', dark:true,  bg:'#0f1115', panel:'#181b22', panel2:'#20242d', tx:'#eceef2'},
   daylight: {name:'Daylight', dark:false, bg:'#f3f4f7', panel:'#ffffff', panel2:'#eef0f4', tx:'#16181d'},
@@ -986,6 +993,23 @@ function setSplitRatio(next, persist = true) {
   if (persist) lsSet('mr_split_ratio', String(splitRatio));
   applySplitRatio();
 }
+function applySplitOrientation() {
+  const area = $('editorArea'), divider = $('splitDivider'), button = $('splitOrientationBtn');
+  if (!area || !divider || !button) return;
+  const vertical = splitOrientation === 'vertical';
+  area.classList.toggle('vertical-split', vertical);
+  area.classList.toggle('horizontal-split', !vertical);
+  divider.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
+  button.setAttribute('aria-pressed', String(vertical));
+  button.textContent = vertical ? '↔ Side by side' : '↕ Stack';
+  button.title = vertical ? 'Place editor groups side by side' : 'Stack editor groups vertically';
+  setTimeout(() => { mon && mon.layout(); splitMon && splitMon.layout(); }, 0);
+}
+function setSplitOrientation(next, persist = true) {
+  splitOrientation = next === 'vertical' ? 'vertical' : 'horizontal';
+  if (persist) lsSet('mr_split_orientation', splitOrientation);
+  applySplitOrientation();
+}
 function setupSplitResizer() {
   const divider = $('splitDivider'), area = $('editorArea'); if (!divider || !area || divider.dataset.ready) return;
   divider.dataset.ready = '1';
@@ -1012,7 +1036,7 @@ function setSplitOpen(on) {
   const area = $('editorArea'), pane = $('splitEditorPane'), button = $('splitBtn');
   if (!area || !pane || !button) return;
   area.classList.toggle('split-open', on); pane.classList.toggle('on', on); button.classList.toggle('on', on); button.textContent = on ? 'Close split' : 'Split editor';
-  if (on) { createSplitEditor(); setupSplitResizer(); renderSplitChoices(); setTimeout(() => { applySplitRatio(); }, 60); }
+  if (on) { applySplitOrientation(); createSplitEditor(); setupSplitResizer(); renderSplitChoices(); setTimeout(() => { applySplitRatio(); }, 60); }
   else if (splitMon) { splitMon.setModel(null); splitMon.dispose(); splitMon = null; splitKey = null; activePane = 'primary'; updatePaneChrome(); setTimeout(() => mon && mon.layout(), 60); }
 }
 function focusEditorPane(which) {
@@ -1904,6 +1928,7 @@ function setupExplorer() {
   $('exSend').onclick = sendToLive; $('exSaveLive').onclick = saveLiveToFolder;
   $('splitBtn').onclick = () => setSplitOpen(!$('splitEditorPane').classList.contains('on'));
   $('splitClose').onclick = () => setSplitOpen(false);
+  $('splitOrientationBtn').onclick = () => setSplitOrientation(splitOrientation === 'vertical' ? 'horizontal' : 'vertical');
   $('splitFileSelect').onchange = e => { activePane = 'secondary'; setSplitFile(e.target.value); };
   $('lang').onchange = () => {
     const v = $('lang').value;

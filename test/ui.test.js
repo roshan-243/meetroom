@@ -102,6 +102,18 @@ test('IDE split groups have a responsive, keyboard-accessible resizer', () => {
   assert.match(index, /#editorArea\.split-open\.resizing/);
 });
 
+test('IDE split groups support switching between side-by-side and stacked layouts', () => {
+  assert.match(index, /id="splitOrientationBtn"[^>]*aria-label="Change split orientation"/);
+  assert.match(index, /splitOrientation = lsGet\('mr_split_orientation'\) === 'vertical' \? 'vertical' : 'horizontal'/);
+  assert.match(index, /function applySplitOrientation\(\)/);
+  assert.match(index, /function setSplitOrientation\(next, persist = true\)/);
+  assert.match(index, /area\.classList\.toggle\('vertical-split', vertical\)/);
+  assert.match(index, /area\.classList\.toggle\('horizontal-split', !vertical\)/);
+  assert.match(index, /divider\.setAttribute\('aria-orientation', vertical \? 'horizontal' : 'vertical'\)/);
+  assert.match(index, /lsSet\('mr_split_orientation', splitOrientation\)/);
+  assert.match(index, /splitOrientation === 'vertical' \? 'horizontal' : 'vertical'/);
+});
+
 test('Monaco language services expose syntax highlighting and completion in both panes', () => {
   assert.match(index, /LANGMAP\[sharedLang\] \|\| 'plaintext'/);
   assert.match(index, /monaco\.editor\.createModel\(text, LANGMAP\[lang\] \|\| 'plaintext'/);
